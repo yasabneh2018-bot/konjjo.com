@@ -49,6 +49,8 @@ $("#pass").onclick=async()=>{const p=people[index];if(!p)return;try{await api("/
 let signupStep=1;
 function showSignupStep(step){signupStep=step;document.querySelectorAll(".signup-step").forEach(el=>el.classList.toggle("active",Number(el.dataset.step)==step));document.querySelectorAll(".signup-progress span").forEach(el=>{const n=Number(el.dataset.step);el.classList.toggle("active",n===step);el.classList.toggle("complete",n<step);el.textContent=n<step?"✓":""});$("#signupStepCount").textContent=`Step ${step} of 4`;}
 function calculateAge(birthValue){const birth=new Date(birthValue+"T00:00:00");if(Number.isNaN(birth.getTime()))return 0;const today=new Date();let age=today.getFullYear()-birth.getFullYear();const month=today.getMonth()-birth.getMonth();if(month<0||(month===0&&today.getDate()<birth.getDate()))age--;return age;}
+const birthDateInput=$("#profileForm [name=birth_date]");
+if(birthDateInput){const latestBirthDate=new Date();latestBirthDate.setFullYear(latestBirthDate.getFullYear()-18);birthDateInput.max=[latestBirthDate.getFullYear(),String(latestBirthDate.getMonth()+1).padStart(2,"0"),String(latestBirthDate.getDate()).padStart(2,"0")].join("-");}
 document.querySelectorAll(".signup-next").forEach(button=>button.onclick=()=>{const step=document.querySelector(`.signup-step[data-step="${signupStep}"]`);const fields=[...step.querySelectorAll("input[required],select[required],textarea[required]")];if(fields.some(field=>!field.checkValidity())){fields.find(field=>!field.checkValidity())?.reportValidity();return;}if(signupStep===2){const age=calculateAge($("#profileForm [name=birth_date]").value);if(age<18){toast("You must be 18 or older.");return;}$("#profileForm [name=age]").value=String(age);}showSignupStep(Number(button.dataset.next));});
 $("#signupBack").onclick=()=>showSignupStep(Math.max(1,signupStep-1));
 $("#profileForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),birth=f.get("birth_date"),age=calculateAge(birth),data={name:f.get("name"),age,gender:f.get("gender"),interested_in:f.get("interested_in"),city:f.get("city")||"",occupation:f.get("occupation")||"",bio:f.get("bio")||""};if(age<18){showSignupStep(2);toast("You must be 18 or older.");return;}const submit=e.target.querySelector("button[type=submit]");submit.disabled=true;submit.textContent="Creating profile...";try{await api("/profile",{method:"POST",body:JSON.stringify(data)});const photo=f.get("photo");if(photo?.size){const upload=new FormData();upload.append("photo",photo);await api("/profile/photo",{method:"POST",body:upload})}toast("Profile created.");show("discover");tab("discover");await boot()}catch(err){toast(err.message);if(String(err.message).includes("401")||String(err.message).includes("login session"))show("auth")}finally{submit.disabled=false;submit.textContent="Create account"}};
@@ -123,7 +125,17 @@ $("#settingsReport").onclick=()=>{tab("matches");toast("Open a match chat to rep
 $("#settingsAbout").onclick=()=>toast("KONJJOO is a dating app for adults, inside Telegram.");
 $("#googleAuth").onclick=()=>toast("Google sign-in requires provider configuration.");
 $("#appleAuth").onclick=()=>toast("Apple sign-in requires provider configuration.");
-$("#telegramTextLogin").onclick=e=>{e.preventDefault();window.open($("#telegramTextLogin").href,"_blank","noopener")};
+function openTelegramMiniApp(event){
+event?.preventDefault();
+if(initData){
+api("/auth/status").then(status=>{if(status.authenticated&&status.has_profile)boot();else if(status.authenticated){showSignupStep(1);show("register")}else boot()}).catch(()=>boot());
+return;
+}
+const url=$("#telegramTextLogin")?.href||$("#signupTelegramLogin")?.href||"https://t.me/konjjoobot?startapp";
+if(tg?.openTelegramLink)tg.openTelegramLink(url);else window.location.assign(url);
+}
+$("#telegramTextLogin").onclick=openTelegramMiniApp;
+$("#signupTelegramLogin").onclick=openTelegramMiniApp;
 $("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const data={name:f.get("name")||"",email:f.get("email")||"",password:f.get("password")||""};if(!data.email||!data.password){toast("Enter your email and password.");return;}if(authMode=== "signup"&&!$("#authTerms").checked){toast("Accept the Terms and Privacy Policy to continue.");return;}const submitButton=$("#authSubmit");submitButton.disabled=true;submitButton.textContent=authMode=== "signup"?"Creating account...":"Signing in...";try{const endpoint=authMode=== "signup"?"/auth/email/signup":"/auth/email/login";const result=await api(endpoint,{method:"POST",body:JSON.stringify(data)});toast(authMode=== "signup"?"Account created.":"Signed in.");if(!result.has_profile){showSignupStep(1);show("register");$("#profileForm [name=name]").value=data.name||""}else{show("discover");await boot();}}catch(err){toast(err.message)}finally{submitButton.disabled=false;submitButton.textContent=authMode=== "signup"?"Sign up":"Sign in"}};
 
 $("#getStarted").onclick=()=>{
@@ -139,7 +151,7 @@ $("#getStarted").onclick=()=>{
   }
 };
 
-api("/config").then(c=>{$("#price").textContent=c.price+" ETB";$("#telebirr").textContent=c.telebirr;$("#cbe").textContent=c.cbe;if(!initData&&c.bot_username){$("#telegramLogoLogin").href="https://t.me/"+c.bot_username.replace(/^@/,"")}else if(!initData){$("#telegramLogoLogin").removeAttribute("href")}}).catch(()=>{});
+api("/config").then(c=>{$("#price").textContent=c.price+" ETB";$("#telebirr").textContent=c.telebirr;$("#cbe").textContent=c.cbe;const username=(c.bot_username||"konjjoobot").replace(/^@/,"");const appLink=`https://t.me/${username}?startapp`;["telegramTextLogin","signupTelegramLogin"].forEach(id=>{const link=$("#"+id);if(link)link.href=appLink})}).catch(()=>{});
 
 if(initData){
 api("/auth/status").then(status=>{if(status.authenticated&&status.has_profile)boot();else if(status.authenticated){showSignupStep(1);show("register")}else show("auth")}).catch(()=>show("auth"));

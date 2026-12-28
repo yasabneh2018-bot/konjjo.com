@@ -38,7 +38,7 @@
 <p class="auth-terms">By signing up, you agree to our Terms and Conditions and Privacy Policy.</p>
 <div class="auth-footer"><span id="authFooterText">Already have an account?</span> <button id="authModeToggle" type="button">Log in</button></div>
 <div class="telegram-divider"><span>Or continue with</span></div>
-<a id="telegramTextLogin" class="telegram-auth-button" href="https://t.me/konjjoobot" target="_blank" rel="noopener"><span class="telegram-auth-icon">●</span><span id="telegramButtonText">Telegram</span></a>
+<a id="telegramTextLogin" class="telegram-auth-button" href="https://t.me/konjjoobot?startapp"><span class="telegram-auth-icon">●</span><span id="telegramButtonText">Telegram</span></a>
 </section>
 <section id="register" class="panel signup-panel hidden">
 <div class="signup-head"><button id="signupBack" class="signup-back" type="button" aria-label="Previous step">←</button><span id="signupStepCount">Step 1 of 4</span></div>
@@ -51,7 +51,8 @@
 </div>
 <div class="signup-step" data-step="2">
 <h2>When were you born?</h2><p class="muted">You must be 18 or older.</p>
-<label>Birth date<input name="birth_date" type="date" required></label>
+<label>Date of birth<input name="birth_date" type="date" autocomplete="bday" required aria-label="Choose or enter your date of birth"></label>
+<p class="muted birth-date-hint">Tap the date field to choose your birth date from your phone calendar.</p>
 <input name="age" type="hidden">
 <button class="primary signup-next" type="button" data-next="3">Continue</button>
 </div>
@@ -69,7 +70,7 @@
 <label>Profile photo (JPEG, PNG, or WebP; up to 5 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
 <label class="check"><input type="checkbox" required> I confirm I am 18 or older and agree to the community rules.</label>
 <button class="primary" type="submit">Create account</button>
-<a id="signupTelegramLogin" class="telegram-auth-button" href="https://t.me/konjjoobot" target="_blank" rel="noopener"><span class="telegram-auth-icon">●</span><span>Log in with Telegram</span></a>
+<a id="signupTelegramLogin" class="telegram-auth-button" href="https://t.me/konjjoobot?startapp"><span class="telegram-auth-icon">●</span><span>Log in with Telegram</span></a>
 </div>
 </form></section>
 <section id="discover" class="hidden">

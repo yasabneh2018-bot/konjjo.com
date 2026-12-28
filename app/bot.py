@@ -64,7 +64,8 @@ async def start_bot():
 
     def admin_menu():
         return ReplyKeyboardMarkup(keyboard=[
-            [KeyboardButton(text="Admin"),KeyboardButton(text="Users"),KeyboardButton(text="Payments")],
+            [KeyboardButton(text="Open App", web_app=WebAppInfo(url=WEBAPP_URL)),KeyboardButton(text="Admin"),KeyboardButton(text="Users")],
+            [KeyboardButton(text="Payments")],
             [KeyboardButton(text="Approve Deposit"),KeyboardButton(text="Reject Deposit"),KeyboardButton(text="Set Payment")],
             [KeyboardButton(text="Ban"),KeyboardButton(text="Reports"),KeyboardButton(text="Help")],
         ],resize_keyboard=True)

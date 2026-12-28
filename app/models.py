@@ -16,6 +16,7 @@ class User(Base):
     city: Mapped[str] = mapped_column(String(80), default="")
     occupation: Mapped[str] = mapped_column(String(80), default="")
     bio: Mapped[str] = mapped_column(String(300), default="")
+    interests: Mapped[str] = mapped_column(Text, default="")
     photo_url: Mapped[str] = mapped_column(String(300), default="")
     is_adult_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     is_banned: Mapped[bool] = mapped_column(Boolean, default=False)

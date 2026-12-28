@@ -26,6 +26,7 @@ Python + FastAPI + aiogram + SQLite application. The Mini App is opened from Tel
 - Matched-only messaging, block and report
 - Manual Telebirr and CBE Birr payment-reference submission and admin approval; approved premium lasts 30 days and unlocks seeing incoming likes
 - Telegram Mini App admin dashboard for payment review, reports and user bans; Telegram admin commands for the same core operations
+- The admin Telegram menu includes an Open App button; send `/start` to refresh an existing keyboard.
 - SQLite database for beginner-friendly local testing
 
 ## Requirements

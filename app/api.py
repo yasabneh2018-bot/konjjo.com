@@ -4,7 +4,7 @@ import hashlib
 import secrets
 from pathlib import Path
 from fastapi import APIRouter, Cookie, Depends, File, Header, HTTPException, Response, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_
 from app.database import SessionLocal
@@ -20,6 +20,10 @@ from app.subscriptions import activate_premium, premium_is_active
 router = APIRouter(prefix="/api")
 UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", str(Path(__file__).parent / "static" / "uploads")))
 MAX_PHOTO_SIZE = 5 * 1024 * 1024
+PROFILE_INTEREST_OPTIONS = {
+    "Music", "Fashion", "Travel", "Sport", "Technology", "Love", "Fitness",
+    "Food", "Art", "Nature", "Reading", "Movies", "Gaming", "Business", "Pets",
+}
 
 def db_session():
     db = SessionLocal()
@@ -59,6 +63,14 @@ class ProfileIn(BaseModel):
     city: str = Field(default="", max_length=80)
     occupation: str = Field(default="", max_length=80)
     bio: str = Field(default="", max_length=300)
+    interests: list[str] = Field(default_factory=list, max_length=12)
+
+    @field_validator("interests")
+    @classmethod
+    def validate_interests(cls, values: list[str]) -> list[str]:
+        if any(value not in PROFILE_INTEREST_OPTIONS for value in values):
+            raise ValueError("Choose valid interests.")
+        return list(dict.fromkeys(values))
 
 class LikeIn(BaseModel):
     target_id: int
@@ -210,6 +222,7 @@ def auth_status(
 def me(user: User = Depends(current_user)):
     return {"id": user.tg_id, "name": user.name, "age": user.age, "gender": user.gender,
             "interested_in": user.interested_in, "city": user.city, "occupation": user.occupation, "bio": user.bio,
+            "interests": [value.strip() for value in (user.interests or "").split(",") if value.strip()],
             "photo_url": user.photo_url, "premium": premium_is_active(user),
             "premium_until": user.premium_until.isoformat() if user.premium_until else None,
             "is_admin": user.tg_id == int(os.getenv("ADMIN_ID", "7902432584"))}
@@ -232,12 +245,13 @@ def create_profile(
         raise HTTPException(400, "Choose valid gender options.")
     user = db.query(User).filter_by(tg_id=tg).first()
     if user and user.is_banned: raise HTTPException(403, "Account restricted.")
+    profile_data = data.model_dump(exclude={"interests"})
+    profile_data["interests"] = ", ".join(data.interests)
     if not user:
-        user = User(tg_id=tg, name=data.name, age=data.age, gender=data.gender,
-                    interested_in=data.interested_in, city=data.city, occupation=data.occupation, bio=data.bio, is_adult_verified=True)
+        user = User(tg_id=tg, **profile_data, is_adult_verified=True)
         db.add(user)
     else:
-        for k,v in data.model_dump().items(): setattr(user,k,v)
+        for k,v in profile_data.items(): setattr(user,k,v)
         user.is_adult_verified = data.age >= 18
     db.commit()
     return {"ok": True}

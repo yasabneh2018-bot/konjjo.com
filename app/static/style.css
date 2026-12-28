@@ -338,6 +338,20 @@ img.candidate-avatar,.candidate-avatar.initial{flex:none;width:calc(var(--u)*96)
 .settings-switch input:checked+ i::after{transform:translateX(18px)}
 
 .signup-step input[type="date"]{min-height:48px;padding:12px;border-radius:12px!important;font-size:16px;touch-action:manipulation}
+.signup-progress{grid-template-columns:repeat(5,1fr)}
+.interest-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0}
+.signup-panel .interest-picker label{display:flex;align-items:center;justify-content:center;min-height:42px;margin:0;padding:0;cursor:pointer}
+.interest-picker input{position:absolute;width:1px;height:1px;opacity:0}
+.interest-picker label span{width:100%;padding:10px 6px;border:1px solid #e4dddd;border-radius:20px;text-align:center;font-size:12px}
+.interest-picker input:checked+span{border-color:#d83a32;background:#fbe8e7;color:#bd3029}
+.interest-picker input:focus-visible+span{outline:2px solid #d83a32;outline-offset:2px}
+.telegram-primary-button{justify-content:center;min-height:50px;margin:18px 0 14px;background:#229ed9;border-color:#229ed9;color:#fff}
+.telegram-primary-button:hover{background:#168ac1}
+.telegram-auth-logo{width:22px;height:22px;fill:currentColor}
+.telegram-primary-button .telegram-auth-logo{flex:none}
+.welcome-notification{flex-direction:row;align-items:center;border:1px solid #efd6ed;border-left:4px solid #f5149f}
+.notification-sender{font-weight:750;color:#7a2673;font-size:12px!important}
+html{-webkit-text-size-adjust:110%;text-size-adjust:110%}
 .birth-date-hint{margin:-7px 0 12px}
 
 .notification-badge,.chat-unread-badge{position:absolute;display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border:2px solid #fff;border-radius:10px;background:#ef1b46;color:#fff;font-size:10px;font-weight:800;line-height:14px}

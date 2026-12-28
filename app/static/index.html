@@ -23,10 +23,9 @@
 <button id="getStarted" class="get-started" type="button">Get Started</button>
 </section>
 <section id="auth" class="panel auth-panel hidden">
-<div class="auth-status"><span>13:00</span><span>●●●</span></div>
 <h2 id="authTitle">Create Your Account</h2>
 <p id="authSubtitle" class="muted">Join us and start your journey.</p>
-<div class="social-auth"><button type="button" class="social-button" id="googleAuth"><span class="google-g">G</span><span>Sign up with Google</span></button><button type="button" class="social-button" id="appleAuth"><span class="apple-mark">●</span><span>Sign up with Apple</span></button></div>
+<a id="telegramTextLogin" class="telegram-auth-button telegram-primary-button" href="https://t.me/konjjoobot?startapp"><svg class="telegram-auth-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.7 3.3 18.5 20c-.2 1.2-.9 1.5-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L6 13.5l-5-1.6c-1.1-.3-1.1-1.1.2-1.6L20.5 2.6c.9-.3 1.6.2 1.2.7Z"/></svg><span id="telegramButtonText">Sign up with Telegram</span></a>
 <div class="auth-divider"><span>Or sign up with email</span></div>
 <form id="authForm">
 <label id="authNameLabel">Name<input name="name" maxlength="80" placeholder="Jane Doe"></label>
@@ -37,12 +36,10 @@
 </form>
 <p class="auth-terms">By signing up, you agree to our Terms and Conditions and Privacy Policy.</p>
 <div class="auth-footer"><span id="authFooterText">Already have an account?</span> <button id="authModeToggle" type="button">Log in</button></div>
-<div class="telegram-divider"><span>Or continue with</span></div>
-<a id="telegramTextLogin" class="telegram-auth-button" href="https://t.me/konjjoobot?startapp"><span class="telegram-auth-icon">●</span><span id="telegramButtonText">Telegram</span></a>
 </section>
 <section id="register" class="panel signup-panel hidden">
-<div class="signup-head"><button id="signupBack" class="signup-back" type="button" aria-label="Previous step">←</button><span id="signupStepCount">Step 1 of 4</span></div>
-<div class="signup-progress" aria-label="Signup progress"><span class="active complete" data-step="1"></span><span data-step="2"></span><span data-step="3"></span><span data-step="4"></span></div>
+<div class="signup-head"><button id="signupBack" class="signup-back" type="button" aria-label="Previous step">←</button><span id="signupStepCount">Step 1 of 5</span></div>
+<div class="signup-progress" aria-label="Signup progress"><span class="active complete" data-step="1"></span><span data-step="2"></span><span data-step="3"></span><span data-step="4"></span><span data-step="5"></span></div>
 <form id="profileForm">
 <div class="signup-step active" data-step="1">
 <h2>What's your name?</h2><p class="muted">This is how you'll appear to others.</p>
@@ -69,6 +66,27 @@
 <label>About me<textarea name="bio" maxlength="300" placeholder="A little about yourself"></textarea></label>
 <label>Profile photo (JPEG, PNG, or WebP; up to 5 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
 <label class="check"><input type="checkbox" required> I confirm I am 18 or older and agree to the community rules.</label>
+<button class="primary signup-next" type="button" data-next="5">Continue</button>
+</div>
+<div class="signup-step" data-step="5">
+<h2>Choose your interests</h2><p class="muted">Select up to 12 interests to show on your profile.</p>
+<div class="interest-picker">
+<label><input name="interests" type="checkbox" value="Music"><span>Music</span></label>
+<label><input name="interests" type="checkbox" value="Fashion"><span>Fashion</span></label>
+<label><input name="interests" type="checkbox" value="Travel"><span>Travel</span></label>
+<label><input name="interests" type="checkbox" value="Sport"><span>Sport</span></label>
+<label><input name="interests" type="checkbox" value="Technology"><span>Technology</span></label>
+<label><input name="interests" type="checkbox" value="Love"><span>Love</span></label>
+<label><input name="interests" type="checkbox" value="Fitness"><span>Fitness</span></label>
+<label><input name="interests" type="checkbox" value="Food"><span>Food</span></label>
+<label><input name="interests" type="checkbox" value="Art"><span>Art</span></label>
+<label><input name="interests" type="checkbox" value="Nature"><span>Nature</span></label>
+<label><input name="interests" type="checkbox" value="Reading"><span>Reading</span></label>
+<label><input name="interests" type="checkbox" value="Movies"><span>Movies</span></label>
+<label><input name="interests" type="checkbox" value="Gaming"><span>Gaming</span></label>
+<label><input name="interests" type="checkbox" value="Business"><span>Business</span></label>
+<label><input name="interests" type="checkbox" value="Pets"><span>Pets</span></label>
+</div>
 <button class="primary" type="submit">Create account</button>
 <a id="signupTelegramLogin" class="telegram-auth-button" href="https://t.me/konjjoobot?startapp"><span class="telegram-auth-icon">●</span><span>Log in with Telegram</span></a>
 </div>

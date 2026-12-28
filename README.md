@@ -3,6 +3,7 @@
 ## Deploy on Render
 
 The repository includes `render.yaml` for a single-instance Render Web Service. The FastAPI app serves the Mini App and runs Telegram bot polling in the same process.
+The `.python-version` file selects Python 3.13 so pinned dependencies install prebuilt wheels instead of attempting a Rust build under Python 3.14.
 
 1. Push this repository to GitHub and create a Render Blueprint from it, or create a Web Service using the repository.
 2. Set the required environment variables in Render:

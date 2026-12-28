@@ -371,6 +371,37 @@ async def start_bot():
     @dp.message(Command("unban"))
     async def unban(m:TgMessage,c:CommandObject): await set_ban(m,c,False)
 
+    @dp.message(F.contact)
+    async def save_telegram_contact(m: TgMessage):
+        if not m.from_user or not m.contact or m.contact.user_id != m.from_user.id:
+            return await m.answer("Please share your own phone number from Telegram.")
+        db = SessionLocal()
+        try:
+            user = db.query(User).filter_by(tg_id=m.from_user.id).first()
+            if not user:
+                user = User(
+                    tg_id=m.from_user.id,
+                    name=(m.from_user.full_name or "Telegram User")[:80],
+                    age=0,
+                    gender="",
+                    interested_in="",
+                    telegram_username=m.from_user.username or "",
+                    phone_number=m.contact.phone_number,
+                    is_adult_verified=False,
+                )
+                db.add(user)
+            else:
+                user.phone_number = m.contact.phone_number
+                if m.from_user.username:
+                    user.telegram_username = m.from_user.username
+            db.commit()
+            await m.answer(
+                "Your phone number is linked. Return to KONJJOO to finish signup.",
+                reply_markup=user_menu(),
+            )
+        finally:
+            db.close()
+
     @dp.message(F.text)
     async def menu_button(m:TgMessage):
         text=(m.text or "").strip()

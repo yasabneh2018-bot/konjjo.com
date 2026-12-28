@@ -7,19 +7,10 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="start-splash">
-<header><div class="brand">💚 Meet & Match</div><button id="reload" class="small">↻</button></header>
+<header><button id="reload" class="small" aria-label="Refresh app">↻</button></header>
 <main>
 <section id="startSplash" class="start-splash-screen">
-<div class="phone-status"><span>13:00</span><span class="status-icons">▮▮▮ ◉</span></div>
-<div class="splash-hearts" aria-hidden="true"><span>♥</span><span>♥</span><span>♥</span><span>♥</span></div>
-<div class="heart-mark" aria-hidden="true"><span>♥</span></div>
-<div class="splash-copy">
-<h1>KONJJOO</h1>
-<h2>DATING APP</h2>
-<p class="script-line">Meet · Match · Love</p>
-<p class="splash-subtitle">Find your special someone<br>right inside Telegram!</p>
-</div>
-<div class="sunset-couple" aria-hidden="true"><div class="person person-one"></div><div class="person person-two"></div></div>
+<img class="launch-image" src="/konjjo-launch.png" alt="KONJJOO dating app: Meet, Match, Love">
 <button id="getStarted" class="get-started" type="button">Get Started</button>
 </section>
 <section id="auth" class="panel auth-panel hidden">
@@ -44,6 +35,11 @@
 <div class="signup-step active" data-step="1">
 <h2>What's your name?</h2><p class="muted">This is how you'll appear to others.</p>
 <label>Full name<input name="name" required maxlength="80" placeholder="Your name"></label>
+<div id="telegramProfileInfo" class="telegram-profile-info hidden">
+<p id="telegramUsernameLabel" class="muted"></p>
+<button id="shareTelegramContact" class="secondary" type="button">Share phone from Telegram</button>
+<p id="telegramContactStatus" class="muted">Sharing is optional. Telegram will ask first; your phone stays private and is not shown on your profile.</p>
+</div>
 <button class="primary signup-next" type="button" data-next="2">Continue</button>
 </div>
 <div class="signup-step" data-step="2">

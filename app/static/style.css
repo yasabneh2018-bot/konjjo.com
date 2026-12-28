@@ -3,10 +3,8 @@
 body.start-splash{max-width:none;background:#26006f}
 body.start-splash header{display:none}
 body.start-splash main{padding:0}
-.start-splash-screen{position:relative;width:min(100%,430px);min-height:100vh;margin:0 auto;overflow:hidden;color:#fff;text-align:center;background:
-radial-gradient(circle at 50% 20%,#b20a8a 0 10%,transparent 34%),
-linear-gradient(165deg,#14013f 0%,#69006f 33%,#f044b8 68%,#ffad66 86%,#4b1a78 100%);
-border:5px solid #0b0b20;border-radius:28px;box-shadow:0 0 0 2px #ae70ff inset}
+.start-splash-screen{display:flex;flex-direction:column;align-items:center;width:min(100%,430px);min-height:100vh;margin:0 auto;overflow:hidden;background:#26006f}
+.launch-image{display:block;width:100%;height:auto;flex:none}
 .phone-status{height:34px;padding:10px 18px 0;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;z-index:2;position:relative}
 .status-icons{letter-spacing:-2px}
 .splash-hearts{position:absolute;inset:80px 0 auto;height:130px;pointer-events:none}
@@ -26,7 +24,7 @@ border:5px solid #0b0b20;border-radius:28px;box-shadow:0 0 0 2px #ae70ff inset}
 .person{position:absolute;bottom:-10px;width:120px;height:175px;border-radius:48% 48% 12% 12%;background:#1b1028}
 .person::before{content:"";position:absolute;width:60px;height:68px;border-radius:50%;background:#1b1028;top:-51px;left:30px}
 .person-one{left:48px;transform:rotate(-8deg);height:152px}.person-one::before{box-shadow:-10px -8px 0 -3px #1b1028}.person-two{right:40px;transform:rotate(8deg);height:162px}.person-two::before{box-shadow:10px -8px 0 -3px #1b1028}
-.get-started{position:absolute;z-index:5;left:8%;right:8%;bottom:20px;height:58px;border-radius:28px;background:linear-gradient(90deg,#d80079,#c30078);color:#fff;font-size:18px;box-shadow:0 5px 18px #3d0048}
+.get-started{position:static;width:84%;max-width:380px;min-height:58px;margin:14px auto calc(16px + env(safe-area-inset-bottom));border-radius:28px;background:linear-gradient(90deg,#d80079,#c30078);color:#fff;font-size:18px;box-shadow:0 5px 18px #3d0048;flex:none}
 @media(max-height:700px){.heart-mark{top:38px}.splash-copy{top:125px}.sunset-couple{bottom:90px;height:190px}.get-started{bottom:14px;height:52px}.splash-copy h1{font-size:38px}.splash-copy h2{font-size:23px}.splash-copy .script-line{margin:6px 0}.sunset-couple{transform:scale(.9);transform-origin:bottom}}
 
 body.app-home{max-width:430px;background:#26006f;color:#25191a}
@@ -352,6 +350,9 @@ img.candidate-avatar,.candidate-avatar.initial{flex:none;width:calc(var(--u)*96)
 .welcome-notification{flex-direction:row;align-items:center;border:1px solid #efd6ed;border-left:4px solid #f5149f}
 .notification-sender{font-weight:750;color:#7a2673;font-size:12px!important}
 html{-webkit-text-size-adjust:110%;text-size-adjust:110%}
+#telegramProfileInfo{margin:12px 0}
+#telegramProfileInfo .muted{margin:6px 0}
+#shareTelegramContact{width:100%;margin:4px 0}
 .birth-date-hint{margin:-7px 0 12px}
 
 .notification-badge,.chat-unread-badge{position:absolute;display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border:2px solid #fff;border-radius:10px;background:#ef1b46;color:#fff;font-size:10px;font-weight:800;line-height:14px}

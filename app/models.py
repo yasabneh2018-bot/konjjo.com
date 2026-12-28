@@ -7,6 +7,8 @@ class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     tg_id: Mapped[int] = mapped_column(Integer, unique=True, index=True)
+    telegram_username: Mapped[str] = mapped_column(String(32), default="")
+    phone_number: Mapped[str] = mapped_column(String(32), default="")
     email: Mapped[str | None] = mapped_column(String(254), unique=True, index=True, nullable=True)
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     name: Mapped[str] = mapped_column(String(80))

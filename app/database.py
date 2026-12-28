@@ -25,6 +25,10 @@ def init_db():
             connection.exec_driver_sql("ALTER TABLE users ADD COLUMN occupation VARCHAR(80) DEFAULT ''")
         if "interests" not in columns:
             connection.exec_driver_sql("ALTER TABLE users ADD COLUMN interests TEXT DEFAULT ''")
+        if "telegram_username" not in columns:
+            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN telegram_username VARCHAR(32) DEFAULT ''")
+        if "phone_number" not in columns:
+            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN phone_number VARCHAR(32) DEFAULT ''")
         if "email" not in columns:
             connection.exec_driver_sql("ALTER TABLE users ADD COLUMN email VARCHAR(254)")
         connection.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON users(email)")

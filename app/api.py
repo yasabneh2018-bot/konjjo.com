@@ -182,6 +182,9 @@ def telegram_login(data: TelegramLoginIn, response: Response, db: Session = Depe
         raise HTTPException(401, str(exc))
     telegram_id = login["id"]
     user = db.query(User).filter_by(tg_id=telegram_id).first()
+    if user and data.username:
+        user.telegram_username = data.username[:32]
+        db.commit()
     session = create_telegram_session(telegram_id)
     response.set_cookie(
         "tg_session", session, max_age=30 * 86400, httponly=True,
@@ -215,7 +218,11 @@ def auth_status(
     except (KeyError, TypeError, ValueError):
         return {"authenticated": False, "has_profile": False}
     user = db.query(User).filter_by(tg_id=telegram_id).first()
-    return {"authenticated": True, "has_profile": bool(user and user.gender and user.interested_in)}
+    return {
+        "authenticated": True,
+        "has_profile": bool(user and user.gender and user.interested_in),
+        "has_phone": bool(user and user.phone_number),
+    }
 
 
 @router.get("/me")
@@ -223,6 +230,7 @@ def me(user: User = Depends(current_user)):
     return {"id": user.tg_id, "name": user.name, "age": user.age, "gender": user.gender,
             "interested_in": user.interested_in, "city": user.city, "occupation": user.occupation, "bio": user.bio,
             "interests": [value.strip() for value in (user.interests or "").split(",") if value.strip()],
+            "telegram_username": user.telegram_username, "phone_number": user.phone_number,
             "photo_url": user.photo_url, "premium": premium_is_active(user),
             "premium_until": user.premium_until.isoformat() if user.premium_until else None,
             "is_admin": user.tg_id == int(os.getenv("ADMIN_ID", "7902432584"))}
@@ -234,9 +242,11 @@ def create_profile(
     tg_session: str = Cookie(default=""),
     db: Session = Depends(db_session),
 ):
+    telegram_user = {}
     try:
         if x_telegram_init_data:
-            tg = int(verify_telegram_init_data(x_telegram_init_data)["id"])
+            telegram_user = verify_telegram_init_data(x_telegram_init_data)
+            tg = int(telegram_user["id"])
         else:
             tg = verify_telegram_session(tg_session)
     except (KeyError, TypeError, ValueError) as e:
@@ -247,6 +257,8 @@ def create_profile(
     if user and user.is_banned: raise HTTPException(403, "Account restricted.")
     profile_data = data.model_dump(exclude={"interests"})
     profile_data["interests"] = ", ".join(data.interests)
+    if telegram_user.get("username"):
+        profile_data["telegram_username"] = telegram_user["username"][:32]
     if not user:
         user = User(tg_id=tg, **profile_data, is_adult_verified=True)
         db.add(user)

@@ -100,7 +100,30 @@ $("#paymentForm").onsubmit=async e=>{e.preventDefault();const data=Object.fromEn
 $("#loadLikes").onclick=async()=>{try{const likes=await api("/premium/likes");$("#likesList").innerHTML=likes.length?likes.map(p=>`<div class="match"><span><b>${esc(p.name)}, ${p.age}</b><br><small>${esc(p.city||"")}</small></span><button class="primary" data-like-back="${p.id}">Like back</button></div>`).join(""):"<p class='muted'>No new likes yet.</p>";document.querySelectorAll("[data-like-back]").forEach(b=>b.onclick=async()=>{try{const id=Number(b.dataset.likeBack);const person=(likes||[]).find(p=>p.id===id)||{id,name:"User"};const result=await api("/like",{method:"POST",body:JSON.stringify({target_id:id})});if(result.matched){person.name=result.name||person.name;showMatchOverlay(person)}else{toast("Like sent.");b.closest(".match").remove()}}catch(e){toast(e.message)}})}catch(e){toast(e.message)}}; 
 async function loadAdmin(){try{const d=await api("/admin/overview");const payments=d.pending_payments.map(p=>`<div class="adminrow"><div><b>Payment #${p.id}</b><br><small>User ${p.telegram_id} · ${esc(p.method)} · ${p.amount} ETB · ref ${esc(p.reference)}</small></div><span><button class="primary" data-admin="payment" data-id="${p.id}" data-status="approved">Approve</button> <button class="secondary" data-admin="payment" data-id="${p.id}" data-status="rejected">Reject</button></span></div>`).join("")||"<p class='muted'>No pending payments.</p>";const reports=d.open_reports.map(r=>`<div class="adminrow"><div><b>Report #${r.id}</b><br><small>User ${r.reporter_id} reported ${r.reported_id}: ${esc(r.reason)}</small></div><span><button class="secondary" data-admin="ban" data-id="${r.reported_id}">Ban</button> <button class="primary" data-admin="resolve" data-id="${r.id}">Resolve</button></span></div>`).join("")||"<p class='muted'>No open reports.</p>";$("#adminSummary").innerHTML=`<div class="admin-profile-card"><img src="/yosef-adissu.png" alt="Yosef Adissu"><div><b>Yosef Adissu</b><br><small>Co-founder &amp; CEO · Admin</small></div></div><p>${d.users} users · ${d.premium_users} premium members</p><h3>Pending payments</h3>${payments}<h3>Open reports</h3>${reports}`;document.querySelectorAll("[data-admin]").forEach(b=>b.onclick=()=>adminAction(b))}catch(e){toast(e.message)}}
 async function adminAction(button){const id=button.dataset.id;try{if(button.dataset.admin==="payment"){await api(`/admin/payments/${id}/review`,{method:"POST",body:JSON.stringify({status:button.dataset.status})})}else if(button.dataset.admin==="resolve"){await api(`/admin/reports/${id}/resolve`,{method:"POST"})}else if(button.dataset.admin==="ban"){if(!confirm(`Ban Telegram user ${id}?`))return;await api(`/admin/users/${id}/ban`,{method:"POST",body:JSON.stringify({banned:true})})}toast("Admin action completed.");await loadAdmin()}catch(e){toast(e.message)}}
-if(tg?.initDataUnsafe?.user){const u=tg.initDataUnsafe.user;if($("#profileForm [name=name]"))$("#profileForm [name=name]").placeholder=u.first_name||"Your name"}
+const telegramUser=tg?.initDataUnsafe?.user;
+if(telegramUser){
+const fullName=[telegramUser.first_name,telegramUser.last_name].filter(Boolean).join(" ").trim();
+const telegramName=fullName.length>=2?fullName:(telegramUser.username||fullName);
+const nameInput=$("#profileForm [name=name]");
+if(nameInput&&!nameInput.value)nameInput.value=telegramName;
+$("#telegramProfileInfo").classList.remove("hidden");
+$("#telegramUsernameLabel").textContent=telegramUser.username?`Telegram account: @${telegramUser.username}`:"Telegram account connected";
+}
+function markTelegramPhoneLinked(){
+$("#telegramContactStatus").textContent="Phone linked to your account. It is not shown on your profile.";
+$("#shareTelegramContact").disabled=true;
+}
+$("#shareTelegramContact").onclick=()=>{
+if(typeof tg?.requestContact!=="function"){toast("Open this app in Telegram to share your phone number.");return}
+const status=$("#telegramContactStatus"),button=$("#shareTelegramContact");
+button.disabled=true;status.textContent="Waiting for Telegram confirmation...";
+try{
+tg.requestContact(shared=>{
+if(shared){status.textContent="Telegram approved the phone share. Continue signup.";toast("Telegram phone sharing approved.")}
+else{status.textContent="Phone not shared. You can continue signup.";button.disabled=false}
+});
+}catch(error){button.disabled=false;status.textContent="Telegram could not request your phone number.";toast("Could not request your phone from Telegram.")}
+};
 window.onTelegramAuth=async user=>{try{const result=await api("/auth/telegram",{method:"POST",body:JSON.stringify(user)});toast(result.has_profile?"Logged in with Telegram.":"Telegram account verified. Create your profile.");await boot()}catch(e){toast(e.message)}};
 
 if($("#telegramSignup"))$("#telegramSignup").onclick=()=>{showSignupStep(1);show("register");toast("Create your profile to finish Telegram sign up.")};
@@ -126,7 +149,7 @@ $("#settingsAbout").onclick=()=>toast("KONJJOO is a dating app for adults, insid
 function openTelegramMiniApp(event){
 event?.preventDefault();
 if(initData){
-api("/auth/status").then(status=>{if(status.authenticated&&status.has_profile)boot();else if(status.authenticated){showSignupStep(1);show("register")}else boot()}).catch(()=>boot());
+api("/auth/status").then(status=>{if(status.has_phone)markTelegramPhoneLinked();if(status.authenticated&&status.has_profile)boot();else if(status.authenticated){showSignupStep(1);show("register")}else boot()}).catch(()=>boot());
 return;
 }
 const url=$("#telegramTextLogin")?.href||$("#signupTelegramLogin")?.href||"https://t.me/konjjoobot?startapp";
@@ -142,6 +165,7 @@ $("#getStarted").onclick=()=>{
     $("#miniAppAuth")?.classList.remove("hidden");
     $("#telegramLoginWidget")?.classList.add("hidden");
     api("/auth/status").then(status=>{
+      if(status.has_phone)markTelegramPhoneLinked();
       if(status.authenticated&&status.has_profile)boot();
       else if(status.authenticated){showSignupStep(1);show("register")}
       else boot();
@@ -152,7 +176,7 @@ $("#getStarted").onclick=()=>{
 api("/config").then(c=>{$("#price").textContent=c.price+" ETB";$("#telebirr").textContent=c.telebirr;$("#cbe").textContent=c.cbe;const username=(c.bot_username||"konjjoobot").replace(/^@/,"");const appLink=`https://t.me/${username}?startapp`;["telegramTextLogin","signupTelegramLogin"].forEach(id=>{const link=$("#"+id);if(link)link.href=appLink})}).catch(()=>{});
 
 if(initData){
-api("/auth/status").then(status=>{if(status.authenticated&&status.has_profile)boot();else if(status.authenticated){showSignupStep(1);show("register")}else show("auth")}).catch(()=>show("auth"));
+api("/auth/status").then(status=>{if(status.has_phone)markTelegramPhoneLinked();if(status.authenticated&&status.has_profile)boot();else if(status.authenticated){showSignupStep(1);show("register")}else show("auth")}).catch(()=>show("auth"));
 }else{
-api("/auth/status").then(status=>{if(status.authenticated)boot();else show("auth")}).catch(()=>show("auth"));
+api("/auth/status").then(status=>{if(status.authenticated)boot()}).catch(error=>toast(error.message));
 }

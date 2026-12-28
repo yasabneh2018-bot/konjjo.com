@@ -17,7 +17,7 @@ services:
       - key: ADMIN_ID
         value: "7902432584"
       - key: WEBAPP_URL
-        sync: false
+        value: https://konjjo.onrender.com/
       - key: DATABASE_URL
         value: sqlite:////var/data/meet_match.db
       - key: UPLOAD_DIR

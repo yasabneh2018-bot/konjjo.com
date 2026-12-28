@@ -2,6 +2,7 @@ import os
 import uuid
 import hashlib
 import secrets
+from math import asin, cos, radians, sin, sqrt
 from pathlib import Path
 from fastapi import APIRouter, Cookie, Depends, File, Header, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field, field_validator
@@ -20,6 +21,8 @@ from app.subscriptions import activate_premium, premium_is_active
 router = APIRouter(prefix="/api")
 UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", str(Path(__file__).parent / "static" / "uploads")))
 MAX_PHOTO_SIZE = 5 * 1024 * 1024
+NEARBY_RADIUS_KM = 25
+EARTH_RADIUS_KM = 6371.0088
 PROFILE_INTEREST_OPTIONS = {
     "Music", "Fashion", "Travel", "Sport", "Technology", "Love", "Fitness",
     "Food", "Art", "Nature", "Reading", "Movies", "Gaming", "Business", "Pets",
@@ -71,6 +74,10 @@ class ProfileIn(BaseModel):
         if any(value not in PROFILE_INTEREST_OPTIONS for value in values):
             raise ValueError("Choose valid interests.")
         return list(dict.fromkeys(values))
+
+class NearbySearchIn(BaseModel):
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
 
 class LikeIn(BaseModel):
     target_id: int
@@ -233,7 +240,8 @@ def me(user: User = Depends(current_user)):
             "telegram_username": user.telegram_username, "phone_number": user.phone_number,
             "photo_url": user.photo_url, "premium": premium_is_active(user),
             "premium_until": user.premium_until.isoformat() if user.premium_until else None,
-            "is_admin": user.tg_id == int(os.getenv("ADMIN_ID", "7902432584"))}
+            "is_admin": user.tg_id == int(os.getenv("ADMIN_ID", "7902432584")),
+            "is_sharing_nearby": user.nearby_latitude is not None and user.nearby_longitude is not None}
 
 @router.post("/profile")
 def create_profile(
@@ -314,6 +322,85 @@ def discover(user: User = Depends(current_user), db: Session = Depends(db_sessio
         out.append({"id":p.tg_id,"name":p.name,"age":p.age,"gender":p.gender,"city":p.city,"bio":p.bio,"photo_url":p.photo_url})
     return out
 
+def _distance_km(latitude: float, longitude: float, other_latitude: float, other_longitude: float) -> float:
+    lat1, lat2 = radians(latitude), radians(other_latitude)
+    lat_delta = lat2 - lat1
+    lon_delta = radians(other_longitude - longitude)
+    haversine = sin(lat_delta / 2) ** 2 + cos(lat1) * cos(lat2) * sin(lon_delta / 2) ** 2
+    return 2 * EARTH_RADIUS_KM * asin(min(1.0, sqrt(haversine)))
+
+def _nearby_profiles(user: User, db: Session, latitude: float, longitude: float) -> list[dict]:
+    liked = db.query(Like.to_tg).filter_by(from_tg=user.tg_id)
+    passed = db.query(Pass.to_tg).filter_by(from_tg=user.tg_id)
+    blocked = db.query(Block.blocked_tg).filter_by(blocker_tg=user.tg_id)
+    latitude_delta = NEARBY_RADIUS_KM / 111.32
+    query = db.query(User).filter(
+        User.tg_id != user.tg_id,
+        User.is_banned == False,
+        User.is_adult_verified == True,
+        User.age >= 18,
+        ~User.tg_id.in_(liked),
+        ~User.tg_id.in_(passed),
+        ~User.tg_id.in_(blocked),
+        User.nearby_latitude.isnot(None),
+        User.nearby_longitude.isnot(None),
+        User.nearby_latitude.between(max(-90, latitude - latitude_delta), min(90, latitude + latitude_delta)),
+    )
+    longitude_cosine = abs(cos(radians(latitude)))
+    longitude_delta = 180 if longitude_cosine < 0.000001 else min(180, NEARBY_RADIUS_KM / (111.32 * longitude_cosine))
+    if longitude_delta < 180:
+        west, east = longitude - longitude_delta, longitude + longitude_delta
+        if west < -180:
+            query = query.filter(or_(User.nearby_longitude >= west + 360, User.nearby_longitude <= east))
+        elif east > 180:
+            query = query.filter(or_(User.nearby_longitude >= west, User.nearby_longitude <= east - 360))
+        else:
+            query = query.filter(User.nearby_longitude.between(west, east))
+
+    wanted_gender = {"Women": "Woman", "Men": "Man"}.get(user.interested_in)
+    ranked = []
+    for candidate in query.all():
+        if blocked_either(db, user.tg_id, candidate.tg_id):
+            continue
+        if candidate.nearby_latitude is None or candidate.nearby_longitude is None:
+            continue
+        if wanted_gender and candidate.gender != wanted_gender:
+            continue
+        their_wanted_gender = {"Women": "Woman", "Men": "Man"}.get(candidate.interested_in)
+        if their_wanted_gender and user.gender != their_wanted_gender:
+            continue
+        distance = _distance_km(latitude, longitude, candidate.nearby_latitude, candidate.nearby_longitude)
+        if distance <= NEARBY_RADIUS_KM:
+            ranked.append((distance, candidate))
+
+    ranked.sort(key=lambda item: item[0])
+    return [
+        {"id": candidate.tg_id, "name": candidate.name, "age": candidate.age,
+         "gender": candidate.gender, "city": candidate.city, "bio": candidate.bio,
+         "photo_url": candidate.photo_url}
+        for _, candidate in ranked[:30]
+    ]
+
+@router.get("/discover/nearby")
+def discover_nearby_saved(user: User = Depends(current_user), db: Session = Depends(db_session)):
+    if user.nearby_latitude is None or user.nearby_longitude is None:
+        raise HTTPException(409, "Choose Search nearby to share your approximate location.")
+    return _nearby_profiles(user, db, user.nearby_latitude, user.nearby_longitude)
+
+@router.post("/discover/nearby")
+def discover_nearby(data: NearbySearchIn, user: User = Depends(current_user), db: Session = Depends(db_session)):
+    user.nearby_latitude = round(data.latitude, 2)
+    user.nearby_longitude = round(data.longitude, 2)
+    db.commit()
+    return _nearby_profiles(user, db, data.latitude, data.longitude)
+
+@router.delete("/discover/nearby")
+def stop_nearby_search(user: User = Depends(current_user), db: Session = Depends(db_session)):
+    user.nearby_latitude = None
+    user.nearby_longitude = None
+    db.commit()
+    return {"ok": True}
+
 @router.post("/like")
 def like(data: LikeIn, user: User = Depends(current_user), db: Session = Depends(db_session)):
     target = db.query(User).filter_by(
@@ -354,8 +441,20 @@ def matches(user: User = Depends(current_user), db: Session = Depends(db_session
         User.tg_id.in_(ids), User.is_banned == False,
         User.is_adult_verified == True, User.age >= 18
     ).all() if ids else []
-    return [{"id": p.tg_id, "name": p.name, "age": p.age, "city": p.city, "photo_url": p.photo_url}
-            for p in people if not blocked_either(db, user.tg_id, p.tg_id)]
+    return [
+        {
+            "id": p.tg_id,
+            "name": p.name,
+            "age": p.age,
+            "city": p.city,
+            "occupation": p.occupation,
+            "bio": p.bio,
+            "interests": [value.strip() for value in (p.interests or "").split(",") if value.strip()],
+            "photo_url": p.photo_url,
+        }
+        for p in people
+        if not blocked_either(db, user.tg_id, p.tg_id)
+    ]
 
 @router.get("/premium/likes")
 def premium_likes(user: User = Depends(current_user), db: Session = Depends(db_session)):

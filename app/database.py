@@ -34,3 +34,7 @@ def init_db():
         connection.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON users(email)")
         if "password_hash" not in columns:
             connection.exec_driver_sql("ALTER TABLE users ADD COLUMN password_hash VARCHAR(255)")
+        if "nearby_latitude" not in columns:
+            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN nearby_latitude FLOAT")
+        if "nearby_longitude" not in columns:
+            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN nearby_longitude FLOAT")

@@ -368,3 +368,191 @@ html{-webkit-text-size-adjust:110%;text-size-adjust:110%}
 #notificationsView .notification-row{display:flex;align-items:center;gap:10px}
 .notification-admin-photo{width:38px;height:38px;flex:none;border-radius:50%;object-fit:cover}
 #notificationsView .notification-row>div{display:flex;flex-direction:column;gap:3px}
+
+/* Shared settings-inspired theme for every in-app view. */
+:root{--surface:#f6eaff;--surface-strong:#fff;--ink:#1c0752;--muted-ink:#705d89;--navy:#1d0662;--pink:#f5149f;--grad:linear-gradient(100deg,#ff2fb4,#d60fa8);font-family:Poppins,Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+.auth-footer button{color:#fff;text-decoration:underline;text-underline-offset:3px}
+body{color:var(--ink);font-family:inherit}
+body.app-home{background:var(--navy)}
+body.app-home main{width:100%;max-width:430px;margin:0 auto}
+#discover{overflow:visible;background:#f8f1ff;border-color:#c86cf5;color:var(--ink)}
+#discover .panel,#matchesView,#notificationsView,#adminView{background:var(--surface);border:1px solid #e5cff7;border-radius:18px;color:var(--ink);box-shadow:0 6px 20px #1c07521c}
+#discover .panel h2,#discover .panel h3,#matchesView h2,#notificationsView h2,#adminView h2{color:var(--ink)}
+#discover .panel p,#matchesView p,#notificationsView p,#adminView p{color:var(--muted-ink)}
+#discover .panel label{color:var(--ink)}
+#discover .panel input,#discover .panel select,#discover .panel textarea{border-color:#d9c4ec;background:#fff;color:var(--ink)}
+#discover .primary,#discover .profile-edit,#discover .premium-go,#discover .settings-logout,#discover .settings-page button:not(.settings-top button):not(.settings-action){background:var(--grad);color:#fff}
+#discover .secondary{background:#eadcf7;color:var(--ink)}
+#discover .settings-page{font-family:inherit;color:var(--ink)}
+#discover .settings-top h2{font-size:clamp(18px,4.5vw,22px)}
+#discover .settings-top button{font-size:0}
+#discover .settings-top button::before{font-size:22px}
+#discover .settings-action,#discover .settings-toggle{min-height:54px;font-size:clamp(14px,3.5vw,16px)}
+#discover .settings-action b{font-size:24px}
+#discover .set-row{border-radius:14px}
+#discover .settings-switch input{width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+#discover #saveSettings{display:block!important;min-height:46px;font-size:15px}
+#discover .settings-logout{height:auto;min-height:46px;font-size:15px}
+#discover .home-header,#discover .home-status,#discover>.tabs{background:var(--navy)}
+#discover .home-header b{font-family:inherit}
+#discover .discover-heading{color:var(--ink);font-size:clamp(15px,3.7vw,18px)}
+#discover .candidate-copy h3{font-size:clamp(15px,3.8vw,18px)}
+#discover .candidate-copy p{font-size:clamp(12px,3.2vw,14px);color:var(--muted-ink)}
+#discover .discovery-card.person{background:var(--surface-strong);border-color:#e5cff7}
+#discover>.tabs button{color:#f6eaff}
+#discover>.tabs button.active{color:var(--pink)}
+#discover>.tabs button small{font-size:12px}
+#discover .home-menu-panel{background:var(--surface-strong);color:var(--ink)}
+#discover .home-menu-panel h2,#discover .home-menu-panel>button:not(.home-menu-close){color:var(--ink)}
+#discover .home-menu-panel>button:not(.home-menu-close) span{color:var(--pink)}
+#discover .profile-page,#discover .premium-page{width:100%;max-width:430px;margin:0 auto;border:0;border-radius:0;background:linear-gradient(180deg,#1d0662 0,#3b0a80 48%,#8a129c 100%);color:#fff}
+#discover .profile-page{overflow:visible}
+#discover .profile-topbar{background:transparent!important}
+#discover .profile-card{width:calc(100% - 24px);min-height:0;margin:0 auto calc(88px + env(safe-area-inset-bottom));padding:24px 18px;background:var(--surface);border:1px solid #e5cff7;border-radius:20px;text-align:center;box-shadow:0 8px 24px #10002c38;color:var(--ink)}
+#discover .profile-card h1,#discover .profile-meta,#discover .profile-interests-section h3{color:var(--ink)}
+#discover .profile-meta{font-size:14px}
+#discover .profile-bio{font-size:15px;line-height:1.55;color:var(--ink)}
+#discover .profile-interests span{background:#ead4fb;color:var(--ink);font-size:13px}
+#discover .profile-edit{width:100%;height:auto;min-height:46px;font-size:15px}
+#discover .premium-card{background:var(--surface);border:1px solid #e5cff7;color:var(--ink);box-shadow:0 8px 24px #10002c38}
+#discover .premium-hero h2{font-size:clamp(21px,5vw,26px)}
+#discover .premium-hero p,#discover .premium-benefits li{font-size:15px;line-height:1.5}
+#discover .premium-benefits li{color:var(--ink)}
+#discover .premium-benefits li::before{background:var(--pink)}
+#discover .premium-go{width:100%;height:auto;min-height:46px;margin:8px 0;font-size:15px}
+#discover .premium-details{background:#fff;color:var(--ink)}
+#discover .premium-details .paybox{background:#f6eaff;color:var(--ink)}
+#discover .premium-details .paybox p{color:var(--ink)}
+#matchesView,#notificationsView,#adminView{min-height:calc(100vh - 24px);padding:20px 20px calc(96px + env(safe-area-inset-bottom));margin:12px}
+#matches .match,#discover .adminrow{gap:10px;background:#fff;color:var(--ink);border:1px solid #e5cff7;border-radius:12px;overflow-wrap:anywhere}
+#matches .match small,#discover .adminrow small{color:var(--muted-ink)}
+#notificationsView .notification-row{border-color:#e5cff7}
+#notificationsView .notification-row b{color:var(--ink)}
+#discover .feature-grid div{background:#fff;border-color:#e5cff7}
+#discover .feature-grid span{font-size:13px;color:var(--muted-ink)}
+#chat.chat-screen{width:min(430px,100%);height:100vh;height:100dvh;min-height:100vh;min-height:100dvh;margin:0 auto;border:0;border-radius:0;background:#f6eaff}
+#chat .chat-topbar{background:var(--navy)}
+#chat .chatSafety button{display:inline-flex;min-height:34px;padding:7px 12px;background:#eadcf7;color:var(--ink);font-size:12px}
+#chatMessages{background:#f6eaff}
+#chatMessages .bubble{background:#fff;color:var(--ink)}
+#chatMessages .bubble.mine{background:#5a22d6;color:#fff}
+#chatForm{background:#fff}
+#chatForm .chat-send{background:var(--grad)}
+.match-list-photo{flex:none}
+@media(max-width:360px){
+  #discover>.tabs button small{font-size:11px}
+  #discover .profile-card{padding:20px 14px}
+  #matchesView,#notificationsView,#adminView{padding:16px}
+  #matches .match{flex-wrap:wrap}
+}
+
+/* Use the Settings screen's page, card, text, and action colors throughout. */
+:root{
+  --surface:#f5eafd;
+  --surface-strong:#f5eafd;
+  --ink:#1c0752;
+  --muted-ink:#705d89;
+  --navy:#1d0662;
+  --pink:#f5149f;
+  --grad:linear-gradient(90deg,#ff2fb4,#e0059f);
+  --settings-page-bg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 235 80' preserveAspectRatio='none'%3E%3Cpath fill='%23f23ccb' opacity='.75' d='M0 45C60 0 110 85 175 50S215 30 235 40V80H0z'/%3E%3Cpath fill='%23ff8be6' opacity='.7' d='M0 65C55 40 100 80 160 65S210 45 235 60V80H0z'/%3E%3C/svg%3E") bottom/100% 140px no-repeat,linear-gradient(#1d0662 0,#2c0778 40%,#5b0c98 75%,#c51fb8 100%);
+  --bg:var(--settings-page-bg);
+}
+body,button,input,select,textarea{font-family:Poppins,Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+body.app-home #discover .panel,body.app-home #discover .panel *{font-family:inherit}
+body{background:#1d0662;color:var(--ink)}
+body.start-splash,body.app-home,body:has(#chat:not(.hidden)){background:#1d0662}
+.start-splash-screen,.auth-panel,.signup-panel,.match-overlay,.premium-page,.profile-page{background:var(--settings-page-bg);color:#fff}
+.auth-panel,.signup-panel{border:0;border-radius:20px;box-shadow:none}
+.auth-panel input,.signup-panel input,.signup-panel select,.signup-panel textarea{background:var(--surface);border-color:#d9c4ec;color:var(--ink)}
+.auth-panel .telegram-primary-button,.signup-panel .telegram-auth-button{background:var(--surface);border-color:#d9c4ec;color:var(--ink)}
+.auth-panel .telegram-auth-logo{color:var(--ink)}
+.auth-footer button{color:#fff}
+.primary,.signup-next,.get-started,.match-start-chat,.premium-go,.profile-edit,.discovery-actions #like,.age-badge,.settings-logout{background:var(--grad);color:#fff}
+.secondary{background:#eadcf7;color:var(--ink)}
+#discover{background:var(--settings-page-bg);border:0;border-radius:0}
+#discover .home-phone{background:transparent}
+#discover .home-header,#discover .home-status,#discover>.tabs,.chat-topbar,.profile-topbar{background:var(--navy)!important}
+#discover .home-header b{font-family:inherit}
+#discover .discover-heading{color:#fff}
+#discover .discovery-card.person,#discover .feature-grid div{background:var(--surface);border-color:#e5cff7;color:var(--ink)}
+#discover .candidate-copy h3{color:var(--ink)}
+#discover .discover-heading{color:#fff}
+#discover .profile-page,#discover .premium-page{background:var(--settings-page-bg);color:#fff}
+#discover .profile-card,#discover .premium-card{background:var(--surface);border-color:#e5cff7;color:var(--ink)}
+#discover .premium-details,#discover .premium-details .paybox{background:#fff;color:var(--ink)}
+#discover .premium-details .paybox p{color:var(--ink)}
+#discover .settings-page{background:var(--settings-page-bg)}
+#discover #matchesView,#discover #notificationsView,#discover #adminView{background:var(--surface);color:var(--ink)}
+#notificationsView .notifications-header{height:auto;position:static;margin:-2px -2px 12px;padding:0;background:transparent!important;border:0}
+#notificationsView .notifications-header h2,#notificationsView .notifications-header small{color:var(--ink)}
+#chat.chat-screen{background:var(--settings-page-bg)}
+#chatMessages{background:var(--surface)}
+#chatMessages .bubble{background:#fff;color:var(--ink)}
+#chatMessages .bubble.mine{background:#5a22d6;color:#fff}
+#chatForm{background:var(--surface)}
+#chatForm input{background:transparent}
+.match-overlay{background:var(--settings-page-bg)}
+.match-list-photo{border:2px solid #e5cff7}
+.feature-overview{background:var(--surface)!important;color:var(--ink)}
+.feature-overview h2,.feature-overview p{color:var(--ink)}
+#toast{background:var(--navy)}
+#toast{top:calc(12px + env(safe-area-inset-top));bottom:auto;z-index:1100}
+#notificationsView .notifications-header>div{flex:1;min-width:0}
+#notificationsView .admin-notifications-action{flex:none;padding:9px 14px;border-radius:22px;font-size:13px}
+#chat .chatSafety{left:8px;right:8px;justify-content:stretch;gap:6px}
+#chat .chatSafety button{flex:1;min-width:0;padding:7px 4px;white-space:nowrap;font-size:11px}
+.match-profile-overlay{position:absolute;z-index:10;inset:0;display:flex;flex-direction:column;overflow:auto;padding:0 12px calc(20px + env(safe-area-inset-bottom));background:var(--settings-page-bg);color:#fff}
+.match-profile-top{position:sticky;top:0;z-index:1;flex:none;height:56px!important;margin:0 auto 12px;padding:0!important;display:grid!important;grid-template-columns:44px 1fr 44px;background:transparent!important;border:0!important}
+.match-profile-top h2{margin:0;text-align:center;color:#fff;font-size:18px}
+.match-profile-top button{padding:0;background:transparent;color:#fff;font-size:24px}
+.match-profile-content{width:100%;max-width:430px;margin:0 auto 16px;padding:20px;background:var(--surface);border:1px solid #e5cff7;border-radius:20px;color:var(--ink);text-align:center;box-shadow:0 8px 24px #10002c38}
+.match-profile-photo{width:124px;height:124px;margin:0 auto 12px;display:grid;place-items:center;overflow:hidden;border:4px solid #fff;border-radius:50%;background:#ead4fb;color:var(--ink);font-size:44px;font-weight:800;box-shadow:0 4px 16px #1c07522b}
+.match-profile-photo img{width:100%;height:100%;object-fit:cover}
+.match-profile-content h1{margin:0;font-size:23px;color:var(--ink)}
+.match-profile-meta{margin:5px 0 16px;color:var(--muted-ink);font-size:14px}
+.match-profile-info{margin-top:10px;padding:14px;text-align:left;background:var(--surface);border:1px solid #e5cff7;border-radius:14px}
+.match-profile-info h3{margin:0 0 7px;color:var(--ink);font-size:15px}
+.match-profile-info p{margin:0;color:var(--muted-ink);line-height:1.5;overflow-wrap:anywhere}
+#chatMatchInterests{gap:7px}
+#chatMatchInterests span{background:#ead4fb;color:var(--ink);font-size:13px}
+@media(max-width:360px){
+  #chat .chatSafety{left:6px;right:6px;gap:4px}
+  #chat .chatSafety button{padding:7px 2px;font-size:10px}
+  .match-profile-content{padding:16px}
+}
+
+#discover>.tabs .nav-chat-icon,#discover>.tabs .nav-profile-icon{flex:none;width:24px;height:30px;margin:0;border:0;border-radius:0;background:transparent;font-size:0;line-height:0}
+#discover>.tabs .nav-chat-icon::before{content:"";position:absolute;left:1px;top:1px;width:22px;height:22px;border:2px solid currentColor;border-radius:50%}
+#discover>.tabs .nav-chat-icon::after{left:4px;bottom:2px;width:7px;height:7px}
+#discover>.tabs .nav-profile-icon::before{left:8px;top:0;width:8px;height:8px}
+#discover>.tabs .nav-profile-icon::after{left:1px;bottom:1px;width:22px;height:9px}
+#discover>.tabs .nav-home-icon,#discover>.tabs .nav-matches-icon{flex:none;width:24px;height:30px;margin:0;display:grid;place-items:center;font-size:0;line-height:0}
+#discover>.tabs .nav-home-icon svg,#discover>.tabs .nav-matches-icon svg{display:block;width:28px;height:28px}
+.welcome-notification .notification-sender{color:#e0003b;font-size:14px!important}
+.welcome-notification b,.welcome-notification .muted{font-size:14px!important;line-height:1.4}
+#matchesView:has(.centered-empty-state){display:flex;flex-direction:column;justify-content:center}
+#matchesView:has(.centered-empty-state)>h2,.centered-empty-state{text-align:center}
+.centered-empty-state{display:flex;flex-direction:column;align-items:center;gap:12px}
+.centered-empty-state .empty-state-image{display:block;width:min(180px,55vw);height:auto;border-radius:16px}
+.centered-empty-state p{max-width:320px;margin:0}
+#discover #matchesView{width:min(430px,100%);min-height:100vh;min-height:100dvh;margin:0 auto;padding:20px 16px calc(96px + env(safe-area-inset-bottom));background:var(--settings-page-bg);border:0;border-radius:0;box-shadow:none;color:#fff}
+#discover #matchesView h2{color:#fff}
+#discover #matchesView .centered-empty-state p{color:#fff}
+#discover #matches .match{background:var(--surface);color:var(--ink);border-color:#e5cff7;box-shadow:0 6px 20px #1c07521c}
+#discover #matches .match small{color:var(--muted-ink)}
+#chatMessages{background:transparent}
+#chatMessages .bubble{background:var(--surface);color:var(--ink)}
+#chatMessages .bubble.mine{background:var(--grad);color:#fff}
+#chatForm{background:var(--surface);border-color:#e5cff7;box-shadow:0 4px 14px #10002c38}
+#chatForm #chatEmoji{color:var(--ink)}
+@media(max-width:360px){#discover #matchesView{padding:16px 12px calc(96px + env(safe-area-inset-bottom))}}
+#discover #meView .profile-card{width:100%;margin:0 auto calc(88px + env(safe-area-inset-bottom));padding:24px 12px 30px;background:transparent;border:0;border-radius:0;box-shadow:none;color:#fff}
+#discover #meView .profile-card h1,#discover #meView .profile-meta{color:#fff}
+#discover #meView .profile-bio{background:var(--surface);border:1px solid #e5cff7;color:var(--ink)}
+#discover #meView .profile-interests-section{margin-top:12px;padding:12px;background:var(--surface);border:1px solid #e5cff7;border-radius:14px}
+#discover #meView .profile-interests-section h3{margin:0 0 8px;color:var(--ink)}
+#discover #meView .profile-interests span{background:#ead4fb;color:var(--ink)}
+.nearby-search-controls{padding:8px 12px 10px;text-align:center;background:var(--navy)}
+#searchNearby{display:block;width:100%;min-height:40px;padding:8px 14px;border-radius:22px;font-size:14px}
+#nearbySearchStatus{margin:5px 0 0;color:#f6eaff;font-size:11px;line-height:1.35}

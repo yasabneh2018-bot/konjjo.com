@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Meet & Match</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="style.css">
 </head>
 <body class="start-splash">
 <header><button id="reload" class="small" aria-label="Refresh app">↻</button></header>
 <main>
 <section id="startSplash" class="start-splash-screen">
-<img class="launch-image" src="/konjjo-launch.png" alt="KONJJOO dating app: Meet, Match, Love">
+<img class="launch-image" src="konjjo-launch.png" alt="KONJJOO dating app: Meet, Match, Love">
 <button id="getStarted" class="get-started" type="button">Get Started</button>
 </section>
 <section id="auth" class="panel auth-panel hidden">
@@ -92,6 +92,7 @@
 <div class="home-phone">
 <div class="home-status"><span>13:00</span><span class="home-status-icons">▮▮▮ ◉</span></div>
 <header class="home-header"><button class="home-menu" type="button" aria-label="Open menu"><span></span><span></span><span></span></button><b>KONJJOO</b><button class="home-bell" type="button" aria-label="Notifications">♟<span id="notificationBadge" class="notification-badge hidden">0</span></button></header>
+<div class="nearby-search-controls"><button id="searchNearby" class="primary" type="button" aria-pressed="false">Search nearby</button><p id="nearbySearchStatus">Search within 25 km. Your approximate location is shared while nearby search is on.</p></div>
 <nav id="homeMenu" class="home-menu-panel hidden" aria-label="Main menu">
 <button class="home-menu-close" type="button" aria-label="Close menu">×</button>
 <h2>Menu</h2>
@@ -108,16 +109,16 @@
 </div>
 </div>
 <div class="tabs">
-<button data-tab="discover" class="active"><span>⌂</span><small>Home</small></button>
-<button data-tab="matches"><span>♡</span><small>Matches</small></button>
-<button data-tab="notifications"><span class="nav-chat-icon" aria-hidden="true"><i></i><b id="chatUnreadBadge" class="chat-unread-badge hidden">0</b></span><small>Chat</small></button>
+<button data-tab="discover" class="active"><span class="nav-home-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></svg></span><small>Home</small></button>
+<button data-tab="matches"><span class="nav-matches-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.8-7.6 1.1-1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></span><small>Matches</small></button>
+<button data-tab="conversations"><span class="nav-chat-icon" aria-hidden="true"><i></i><b id="chatUnreadBadge" class="chat-unread-badge hidden">0</b></span><small>Chat</small></button>
 <button data-tab="me"><span class="nav-profile-icon" aria-hidden="true"><i></i></span><small>Profile</small></button>
 <button data-tab="premium" class="hidden-nav">Premium</button><button data-tab="settings" class="hidden-nav">Settings</button><button data-tab="admin" id="adminTab" class="hidden hidden-nav">Admin</button>
 </div>
 <div id="matchesView" class="hidden panel"><h2>Your matches</h2><div id="matches"></div></div>
 <div id="premiumView" class="hidden premium-page">
 <div class="premium-hero">
-<img class="premium-badge" src="/premium-badge.png" alt="Premium">
+<img class="premium-badge" src="premium-badge.png" alt="Premium">
 <h2>Premium Membership</h2>
 <p>Unlock more features and<br>find your perfect match!</p>
 </div>
@@ -125,7 +126,7 @@
 <ul class="premium-benefits">
 <li>See who liked you</li><li>Unlimited matches</li><li>Chat without limits</li><li>Special profile badge</li>
 </ul>
-<img class="premium-crown" src="/premium-badge.png" alt="">
+<img class="premium-crown" src="premium-badge.png" alt="">
 <p id="premiumStatus" class="muted"></p>
 <button id="premiumGo" class="premium-go" type="button">Go Premium</button>
 <div id="premiumDetails" class="premium-details hidden">
@@ -150,7 +151,7 @@
 <button id="editProfile" class="profile-edit" type="button">Edit Profile</button>
 </div>
 </div>
-<div id="notificationsView" class="hidden panel"><header class="notifications-header"><img src="/yosef-adissu.png" alt="Yosef Adissu"><div><h2>Notifications</h2><small>KONJJOO Admin</small></div></header><div id="notificationsList"><p class="muted">No new notifications.</p></div></div>
+<div id="notificationsView" class="hidden panel"><header class="notifications-header"><img src="yosef-adissu.png" alt="Yosef Adissu"><div><h2>Notifications</h2><small>KONJJOO Admin</small></div><button id="adminNotificationsButton" class="primary admin-notifications-action hidden" type="button" aria-label="Open admin dashboard">Admin</button></header><div id="notificationsList"><p class="muted">No new notifications.</p></div></div>
 <div id="settingsView" class="hidden settings-page">
 <header class="settings-top"><button type="button" aria-label="Back" onclick="document.querySelector('[data-tab=discover]').click()">←</button><h2>Settings</h2></header>
 <button class="set-row settings-action" id="settingsAccount" type="button"><i class="ic-account"></i><span>Account Settings</span><b>›</b></button>
@@ -181,11 +182,20 @@
 </section>
 <section id="chat" class="chat-screen hidden">
 <header class="chat-topbar"><button id="back" type="button" aria-label="Back">‹</button><div class="chat-person"><div class="chat-avatar">S</div><div><h2 id="chatTitle">Chat</h2><span>Online</span></div></div><div class="chat-top-actions"><button type="button" aria-label="Call">☎</button><button type="button" aria-label="Video">▰</button><button type="button" aria-label="More">⋮</button></div></header>
-<div class="chatSafety"><button id="chatReport" class="secondary">Report</button><button id="chatBlock" class="secondary">Block</button></div>
+<div id="matchProfileOverlay" class="match-profile-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="chatMatchName">
+<header class="match-profile-top"><button id="closeMatchProfile" type="button" aria-label="Back to chat">←</button><h2>Match profile</h2></header>
+<div class="match-profile-content">
+<div id="chatMatchPhoto" class="match-profile-photo"></div>
+<h1 id="chatMatchName"></h1><p id="chatMatchMeta" class="match-profile-meta"></p>
+<section class="match-profile-info"><h3>About</h3><p id="chatMatchBio"></p></section>
+<section class="match-profile-info"><h3>Interests</h3><div id="chatMatchInterests" class="profile-interests"></div></section>
+</div>
+</div>
+<div class="chatSafety"><button id="openMatchProfile" class="secondary" type="button">Match profile</button><button id="chatReport" class="secondary" type="button">Report</button><button id="chatBlock" class="secondary" type="button">Block</button></div>
 <div id="chatMessages"></div>
 <form id="chatForm"><button id="chatEmoji" type="button" aria-label="Emoji">☺</button><input name="body" placeholder="Type a message..." required maxlength="1000"><button class="chat-send" type="submit" aria-label="Send">➤</button></form>
 </section>
 <div id="toast" role="status"></div>
 </main>
-<script src="/app.js"></script>
+<script src="app.js"></script>
 </body></html>

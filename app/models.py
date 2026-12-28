@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import String, Integer, DateTime, Boolean, ForeignKey, Text, UniqueConstraint
+from sqlalchemy import String, Integer, DateTime, Boolean, Float, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
@@ -16,6 +16,8 @@ class User(Base):
     gender: Mapped[str] = mapped_column(String(20))
     interested_in: Mapped[str] = mapped_column(String(20))
     city: Mapped[str] = mapped_column(String(80), default="")
+    nearby_latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    nearby_longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     occupation: Mapped[str] = mapped_column(String(80), default="")
     bio: Mapped[str] = mapped_column(String(300), default="")
     interests: Mapped[str] = mapped_column(Text, default="")

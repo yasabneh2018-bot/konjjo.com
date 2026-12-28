@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Meet & Match</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="start-splash">
+<header><div class="brand">💚 Meet & Match</div><button id="reload" class="small">↻</button></header>
+<main>
+<section id="startSplash" class="start-splash-screen">
+<div class="phone-status"><span>13:00</span><span class="status-icons">▮▮▮ ◉</span></div>
+<div class="splash-hearts" aria-hidden="true"><span>♥</span><span>♥</span><span>♥</span><span>♥</span></div>
+<div class="heart-mark" aria-hidden="true"><span>♥</span></div>
+<div class="splash-copy">
+<h1>KONJJOO</h1>
+<h2>DATING APP</h2>
+<p class="script-line">Meet · Match · Love</p>
+<p class="splash-subtitle">Find your special someone<br>right inside Telegram!</p>
+</div>
+<div class="sunset-couple" aria-hidden="true"><div class="person person-one"></div><div class="person person-two"></div></div>
+<button id="getStarted" class="get-started" type="button">Get Started</button>
+</section>
+<section id="auth" class="panel auth-panel hidden">
+<div class="auth-status"><span>13:00</span><span>●●●</span></div>
+<h2 id="authTitle">Create Your Account</h2>
+<p id="authSubtitle" class="muted">Join us and start your journey.</p>
+<div class="social-auth"><button type="button" class="social-button" id="googleAuth"><span class="google-g">G</span><span>Sign up with Google</span></button><button type="button" class="social-button" id="appleAuth"><span class="apple-mark">●</span><span>Sign up with Apple</span></button></div>
+<div class="auth-divider"><span>Or sign up with email</span></div>
+<form id="authForm">
+<label id="authNameLabel">Name<input name="name" maxlength="80" placeholder="Jane Doe"></label>
+<label>Email<input name="email" type="email" required placeholder="Enter your email"></label>
+<label>Password<span class="password-label"><span id="forgotPassword">Forgot password?</span></span><span class="password-wrap"><input name="password" type="password" required minlength="8" placeholder="Enter your password"><button type="button" class="password-toggle" aria-label="Show password">◉</button></span></label>
+<label id="authTermsRow" class="check auth-terms-check"><input id="authTerms" name="terms" type="checkbox" required> I agree to the Terms and Conditions and Privacy Policy.</label>
+<button id="authSubmit" class="primary auth-action" type="submit">Sign up</button>
+</form>
+<p class="auth-terms">By signing up, you agree to our Terms and Conditions and Privacy Policy.</p>
+<div class="auth-footer"><span id="authFooterText">Already have an account?</span> <button id="authModeToggle" type="button">Log in</button></div>
+<div class="telegram-divider"><span>Or continue with</span></div>
+<a id="telegramTextLogin" class="telegram-auth-button" href="https://t.me/konjjoobot" target="_blank" rel="noopener"><span class="telegram-auth-icon">●</span><span id="telegramButtonText">Telegram</span></a>
+</section>
+<section id="register" class="panel signup-panel hidden">
+<div class="signup-head"><button id="signupBack" class="signup-back" type="button" aria-label="Previous step">←</button><span id="signupStepCount">Step 1 of 4</span></div>
+<div class="signup-progress" aria-label="Signup progress"><span class="active complete" data-step="1"></span><span data-step="2"></span><span data-step="3"></span><span data-step="4"></span></div>
+<form id="profileForm">
+<div class="signup-step active" data-step="1">
+<h2>What's your name?</h2><p class="muted">This is how you'll appear to others.</p>
+<label>Full name<input name="name" required maxlength="80" placeholder="Your name"></label>
+<button class="primary signup-next" type="button" data-next="2">Continue</button>
+</div>
+<div class="signup-step" data-step="2">
+<h2>When were you born?</h2><p class="muted">You must be 18 or older.</p>
+<label>Birth date<input name="birth_date" type="date" required></label>
+<input name="age" type="hidden">
+<button class="primary signup-next" type="button" data-next="3">Continue</button>
+</div>
+<div class="signup-step" data-step="3">
+<h2>Tell us about you</h2><p class="muted">Add your occupation and location.</p>
+<label>Occupation<input name="occupation" maxlength="80" placeholder="What do you do?"></label>
+<label>Location<input name="city" maxlength="80" placeholder="City or area"></label>
+<button class="primary signup-next" type="button" data-next="4">Continue</button>
+</div>
+<div class="signup-step" data-step="4">
+<h2>Who would you like to meet?</h2><p class="muted">Choose your preference and gender.</p>
+<label>I am<select name="gender" required><option>Woman</option><option>Man</option><option>Non-binary</option></select></label>
+<label>Interested in<select name="interested_in" required><option>Everyone</option><option>Women</option><option>Men</option></select></label>
+<label>About me<textarea name="bio" maxlength="300" placeholder="A little about yourself"></textarea></label>
+<label>Profile photo (JPEG, PNG, or WebP; up to 5 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<label class="check"><input type="checkbox" required> I confirm I am 18 or older and agree to the community rules.</label>
+<button class="primary" type="submit">Create account</button>
+<a id="signupTelegramLogin" class="telegram-auth-button" href="https://t.me/konjjoobot" target="_blank" rel="noopener"><span class="telegram-auth-icon">●</span><span>Log in with Telegram</span></a>
+</div>
+</form></section>
+<section id="discover" class="hidden">
+<section id="featureOverview" class="feature-overview panel hidden"><h2>Welcome to Meet &amp; Match</h2><p class="muted">Everything you need to safely meet adults near you.</p><div class="feature-grid"><div><b>Profile</b><span>Edit bio, interests and photos</span></div><div><b>Discover</b><span>Find other adult members</span></div><div><b>Like &amp; Pass</b><span>Choose people you like</span></div><div><b>Matches</b><span>View mutual likes</span></div><div><b>Private Chat</b><span>Matched people only</span></div><div><b>Premium</b><span>Paid membership</span></div><div><b>Payments</b><span>Telebirr and CBE Birr</span></div><div><b>Notifications</b><span>Likes, matches and messages</span></div><div><b>Settings</b><span>Privacy and preferences</span></div><div><b>Report &amp; Block</b><span>Protect against abuse</span></div></div><button id="startDiscovering" class="primary">Start discovering</button></section>
+<div class="home-phone">
+<div class="home-status"><span>13:00</span><span class="home-status-icons">▮▮▮ ◉</span></div>
+<header class="home-header"><button class="home-menu" type="button" aria-label="Open menu"><span></span><span></span><span></span></button><b>KONJJOO</b><button class="home-bell" type="button" aria-label="Notifications">♟<span id="notificationBadge" class="notification-badge hidden">0</span></button></header>
+<nav id="homeMenu" class="home-menu-panel hidden" aria-label="Main menu">
+<button class="home-menu-close" type="button" aria-label="Close menu">×</button>
+<h2>Menu</h2>
+<button type="button" data-menu-tab="premium"><span>★</span><b>Premium</b><small>Membership and payments</small></button>
+<button type="button" data-menu-tab="settings"><span>⚙</span><b>Settings</b><small>Privacy and preferences</small></button>
+<button id="logoutButton" type="button"><span>↪</span><b>Log out</b><small>End this session</small></button>
+</nav>
+<div id="homeMenuBackdrop" class="home-menu-backdrop hidden"></div>
+<div id="discoverView" class="home-discover">
+<section id="featuredProfile" class="featured-profile"><div id="featuredPerson"></div><span class="age-badge">18+</span></section>
+<h2 class="discover-heading">Discover People</h2>
+<section id="person" class="person discovery-card"></section>
+<div class="actions discovery-actions"><button id="pass" class="secondary" aria-label="Pass">×</button><button id="like" class="primary" aria-label="Like">♥</button></div>
+</div>
+</div>
+<div class="tabs">
+<button data-tab="discover" class="active"><span>⌂</span><small>Home</small></button>
+<button data-tab="matches"><span>♡</span><small>Matches</small></button>
+<button data-tab="notifications"><span class="nav-chat-icon" aria-hidden="true"><i></i><b id="chatUnreadBadge" class="chat-unread-badge hidden">0</b></span><small>Chat</small></button>
+<button data-tab="me"><span class="nav-profile-icon" aria-hidden="true"><i></i></span><small>Profile</small></button>
+<button data-tab="premium" class="hidden-nav">Premium</button><button data-tab="settings" class="hidden-nav">Settings</button><button data-tab="admin" id="adminTab" class="hidden hidden-nav">Admin</button>
+</div>
+<div id="matchesView" class="hidden panel"><h2>Your matches</h2><div id="matches"></div></div>
+<div id="premiumView" class="hidden premium-page">
+<div class="premium-hero">
+<img class="premium-badge" src="/premium-badge.png" alt="Premium">
+<h2>Premium Membership</h2>
+<p>Unlock more features and<br>find your perfect match!</p>
+</div>
+<div class="premium-card">
+<ul class="premium-benefits">
+<li>See who liked you</li><li>Unlimited matches</li><li>Chat without limits</li><li>Special profile badge</li>
+</ul>
+<img class="premium-crown" src="/premium-badge.png" alt="">
+<p id="premiumStatus" class="muted"></p>
+<button id="premiumGo" class="premium-go" type="button">Go Premium</button>
+<div id="premiumDetails" class="premium-details hidden">
+<h3 id="price">100 ETB</h3><button id="loadLikes" class="secondary" type="button">See who liked you</button><div id="likesList"></div>
+<p class="muted">Pay using the details below, then submit the transaction reference.</p>
+<div class="paybox"><b>Telebirr</b><p id="telebirr">Set by administrator</p></div><div class="paybox"><b>CBE Birr</b><p id="cbe">Set by administrator</p></div>
+<form id="paymentForm"><label>Payment method<select name="method"><option>Telebirr</option><option>CBE Birr</option></select></label><label>Transaction reference<input name="reference" required minlength="3" maxlength="120"></label><button class="primary">Submit for verification</button></form><p id="paymentMsg" class="muted"></p>
+</div>
+</div>
+</div>
+<div id="meView" class="hidden profile-page">
+<header class="profile-topbar"><button id="profileBack" type="button" aria-label="Back">‹</button><h2>My Profile</h2><button id="profileSettings" type="button" aria-label="Settings">⚙</button></header>
+<div class="profile-card">
+<div class="profile-photo-wrap">
+<div id="myprofile"></div>
+<button id="profilePhotoButton" class="profile-photo-button" type="button" aria-label="Change profile photo">▣</button>
+</div>
+<h1 id="profileName"></h1>
+<p id="profileMeta" class="profile-meta"></p>
+<p id="profileBio" class="profile-bio"></p>
+<div class="profile-interests-section"><h3>My Interests</h3><div id="profileInterests" class="profile-interests"></div></div>
+<button id="editProfile" class="profile-edit" type="button">Edit Profile</button>
+</div>
+</div>
+<div id="notificationsView" class="hidden panel"><header class="notifications-header"><img src="/yosef-adissu.png" alt="Yosef Adissu"><div><h2>Notifications</h2><small>KONJJOO Admin</small></div></header><div id="notificationsList"><p class="muted">No new notifications.</p></div></div>
+<div id="settingsView" class="hidden settings-page">
+<header class="settings-top"><button type="button" aria-label="Back" onclick="document.querySelector('[data-tab=discover]').click()">←</button><h2>Settings</h2></header>
+<button class="set-row settings-action" id="settingsAccount" type="button"><i class="ic-account"></i><span>Account Settings</span><b>›</b></button>
+<div class="set-row settings-toggle"><i class="ic-privacy"></i><span>Privacy &amp; Security</span><label class="settings-switch"><input id="profileVisibility" type="checkbox" checked><i></i></label></div>
+<div class="set-row settings-toggle"><i class="ic-bell"></i><span>Notifications</span><label class="settings-switch"><input id="messageNotifications" type="checkbox" checked><i></i></label></div>
+<button class="set-row settings-action" id="settingsReport" type="button"><i class="ic-report"></i><span>Report &amp; Block</span><b>›</b></button>
+<a class="set-row settings-action" href="https://t.me/konjjoobot" target="_blank" rel="noopener"><i class="ic-help"></i><span>Help &amp; Support</span><b>›</b></a>
+<button class="set-row settings-action" id="settingsAbout" type="button"><i class="ic-about"></i><span>About KONJJOO</span><b>›</b></button>
+<button id="saveSettings" type="button">Save preferences</button>
+<button class="settings-logout" type="button" onclick="document.getElementById('logoutButton').click()">Log Out</button>
+</div>
+<div id="adminView" class="hidden panel"><h2>Admin dashboard</h2><div id="adminSummary"></div></div>
+</section>
+<section id="matchOverlay" class="match-overlay hidden" aria-label="It's a match">
+<div class="match-status">13:00</div>
+<div class="match-content">
+<h2>Your Matches <span>♥</span></h2>
+<div class="match-portraits">
+<div class="match-avatar match-avatar-me"><img id="matchMyPhoto" alt=""><span id="matchMyInitial"></span></div>
+<div class="match-heart">♥</div>
+<div class="match-avatar match-avatar-them"><img id="matchTheirPhoto" alt=""><span id="matchTheirInitial"></span></div>
+</div>
+<h1>It's a Match! <b>🎉</b></h1>
+<p>You and <strong id="matchName">Selam</strong> have liked<br>each other!</p>
+<button id="matchStartChat" class="match-start-chat" type="button">Start Chat</button>
+<button id="matchKeepExploring" class="match-explore" type="button">Keep exploring</button>
+</div>
+</section>
+<section id="chat" class="chat-screen hidden">
+<header class="chat-topbar"><button id="back" type="button" aria-label="Back">‹</button><div class="chat-person"><div class="chat-avatar">S</div><div><h2 id="chatTitle">Chat</h2><span>Online</span></div></div><div class="chat-top-actions"><button type="button" aria-label="Call">☎</button><button type="button" aria-label="Video">▰</button><button type="button" aria-label="More">⋮</button></div></header>
+<div class="chatSafety"><button id="chatReport" class="secondary">Report</button><button id="chatBlock" class="secondary">Block</button></div>
+<div id="chatMessages"></div>
+<form id="chatForm"><button id="chatEmoji" type="button" aria-label="Emoji">☺</button><input name="body" placeholder="Type a message..." required maxlength="1000"><button class="chat-send" type="submit" aria-label="Send">➤</button></form>
+</section>
+<div id="toast" role="status"></div>
+</main>
+<script src="/app.js"></script>
+</body></html>

@@ -11,7 +11,8 @@ from sqlalchemy import or_
 
 logger = logging.getLogger(__name__)
 ADMIN_ID=int(os.getenv("ADMIN_ID","7902432584"))
-WEBAPP_URL=os.getenv("WEBAPP_URL","http://127.0.0.1:8000/")
+configured_webapp_url=os.getenv("WEBAPP_URL","").strip()
+WEBAPP_URL=configured_webapp_url if configured_webapp_url.lower().startswith("https://") else "https://konjjo.onrender.com/"
 
 
 def is_admin(m): return m.from_user and m.from_user.id == ADMIN_ID
@@ -54,7 +55,7 @@ async def start_bot():
     await bot.set_my_commands(admin_commands,scope=BotCommandScopeChat(chat_id=ADMIN_ID))
 
     def user_menu():
-        open_app=KeyboardButton(text="Open App",web_app=WebAppInfo(url=WEBAPP_URL)) if WEBAPP_URL.lower().startswith("https://") else KeyboardButton(text="Open App")
+        open_app=KeyboardButton(text="Open App",web_app=WebAppInfo(url=WEBAPP_URL))
         return ReplyKeyboardMarkup(keyboard=[
             [open_app,KeyboardButton(text="Register"),KeyboardButton(text="Profile")],
             [KeyboardButton(text="Matches"),KeyboardButton(text="Likes"),KeyboardButton(text="Activity")],
@@ -72,8 +73,6 @@ async def start_bot():
     async def start(m:TgMessage):
         welcome="Welcome to Meet & Match! This service is for adults aged 18+. Create your profile and discover people. Be respectful and never send money to other users."
         kb=admin_menu() if is_admin(m) else user_menu()
-        if not WEBAPP_URL.lower().startswith("https://"):
-            welcome+="\n\nLocal testing is active. Set WEBAPP_URL to a public HTTPS URL to enable the Telegram Mini App button."
         await m.answer(welcome,reply_markup=kb)
 
     @dp.message(Command("profile"))
@@ -375,8 +374,6 @@ async def start_bot():
     async def menu_button(m:TgMessage):
         text=(m.text or "").strip()
         if text=="Open App":
-            if not WEBAPP_URL.lower().startswith("https://"):
-                await m.answer("The Mini App needs a public HTTPS WEBAPP_URL.")
             return
         if text=="Register": return await register(m)
         if text=="Profile": return await profile(m)

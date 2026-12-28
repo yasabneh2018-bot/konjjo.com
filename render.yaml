@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: konjjo
+    runtime: python
+    plan: starter
+    numInstances: 1
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    disk:
+      name: konjjo-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: ADMIN_ID
+        value: "7902432584"
+      - key: WEBAPP_URL
+        sync: false
+      - key: DATABASE_URL
+        value: sqlite:////var/data/meet_match.db
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: TELEBIRR_ACCOUNT
+        sync: false
+      - key: CBE_ACCOUNT
+        sync: false
+      - key: PREMIUM_PRICE_ETB
+        value: "100"

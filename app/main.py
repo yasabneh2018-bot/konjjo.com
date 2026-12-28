@@ -9,15 +9,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from app.database import init_db
-from app.api import router
+from app.api import router, UPLOAD_DIR
 from app.bot import start_bot
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
     token = os.getenv("BOT_TOKEN", "")
-    bot_disabled = os.getenv("DISABLE_BOT_POLLING", "0").lower() in ("1","true","yes")
-    task = asyncio.create_task(start_bot()) if token and not bot_disabled else None
+    task = asyncio.create_task(start_bot()) if token else None
     try:
         yield
     finally:
@@ -30,4 +29,6 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Meet & Match", lifespan=lifespan)
 app.include_router(router)
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
 app.mount("/", StaticFiles(directory="app/static", html=True), name="static")

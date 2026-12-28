@@ -18,7 +18,7 @@ from app.security import (
 from app.subscriptions import activate_premium, premium_is_active
 
 router = APIRouter(prefix="/api")
-UPLOAD_DIR = Path(__file__).parent / "static" / "uploads"
+UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", str(Path(__file__).parent / "static" / "uploads")))
 MAX_PHOTO_SIZE = 5 * 1024 * 1024
 
 def db_session():

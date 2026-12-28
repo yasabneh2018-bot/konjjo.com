@@ -1,27 +1,20 @@
 # Meet & Match — Telegram Dating Mini App
 
-## PythonAnywhere preparation
+## Deploy on Render
 
-This project includes [wsgi.py](wsgi.py) for PythonAnywhere WSGI hosting.
+The repository includes `render.yaml` for a single-instance Render Web Service. The FastAPI app serves the Mini App and runs Telegram bot polling in the same process.
 
-1. Upload the project to `/home/konjjoo/meet_match_telegram` and do not upload `.env` secrets.
-2. Create `/home/konjjoo/meet_match_telegram/.env` in the PythonAnywhere console and set `BOT_TOKEN`, `ADMIN_ID`, `WEBAPP_URL=https://konjjoo.pythonanywhere.com/`, and payment settings.
-3. Create a virtual environment and install dependencies:
-   ```bash
-   cd /home/konjjoo/meet_match_telegram
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
-4. In the PythonAnywhere Web tab, configure the virtualenv, set source directory `/home/konjjoo/meet_match_telegram`, and replace the WSGI file contents with:
-   ```python
-   import sys
-   sys.path.insert(0, "/home/konjjoo/meet_match_telegram")
-   from wsgi import application
-   ```
-5. In PythonAnywhere, reload the web app. Use HTTPS for `WEBAPP_URL` and configure the Telegram Mini App URL to that domain.
+1. Push this repository to GitHub and create a Render Blueprint from it, or create a Web Service using the repository.
+2. Set the required environment variables in Render:
+   - `BOT_TOKEN`: Telegram bot token from @BotFather.
+   - `ADMIN_ID`: administrator Telegram numeric ID.
+   - `WEBAPP_URL`: `https://<your-render-service>.onrender.com/`.
+   - `TELEBIRR_ACCOUNT`, `CBE_ACCOUNT`, and `PREMIUM_PRICE_ETB`.
+   - `COOKIE_SECURE=1`.
+3. Keep the configured persistent disk mounted at `/var/data`; SQLite and uploaded profile photos are stored there.
+4. After the first deploy, set the Mini App URL for the bot to the same HTTPS Render address in BotFather.
 
-PythonAnywhere web workers disable Telegram polling. Run `python bot_runner.py` from an Always-on task/console if your account plan supports it, or use a paid always-on worker. Do not run multiple pollers for the same bot token.
+Do not run multiple web instances with the same bot token: each instance starts a Telegram polling process. Render's persistent disk requires a plan that supports disks. Do not use an ephemeral filesystem for production SQLite data or uploaded photos.
 
 Python + FastAPI + aiogram + SQLite application. The Mini App is opened from Telegram and validates Telegram's signed `initData` on the server. Only users who mutually liked each other can message.
 

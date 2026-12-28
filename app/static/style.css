@@ -272,6 +272,7 @@ img.candidate-avatar,.candidate-avatar.initial{flex:none;width:calc(var(--u)*96)
 /* heart and X inside the card */
 #discover .discovery-actions.actions{position:relative;z-index:2;top:auto;right:auto;bottom:auto;margin:calc(var(--u)*-53) 0 calc(var(--u)*15) calc(var(--u)*125);gap:calc(var(--u)*9)}
 #discover .discovery-actions button{width:calc(var(--u)*49);height:calc(var(--u)*38);line-height:calc(var(--u)*38)}
+#discover .home-status{display:none}
 
 /* SETTINGS SCREEN. Paste at the very END of style.css */
 #settingsView{--u:calc(min(100vw,430px)/234);min-height:100vh;padding:calc(var(--u)*14) calc(var(--u)*10) calc(var(--u)*40);background:radial-gradient(120% 25% at 50% 100%,#f044c8 0,transparent 70%),linear-gradient(#1c0660,#3b0a80 55%,#8a129c)}

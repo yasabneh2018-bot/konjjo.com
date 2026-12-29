@@ -161,7 +161,7 @@ The local SQLite database is created automatically on first startup. Existing SQ
 
 The administrator can open the Mini App with the configured Telegram account to access its Admin tab. Telegram commands include `/admin`, `/users`, `/payments`, `/reports`, `/approve PAYMENT_ID`, `/reject PAYMENT_ID`, `/resolve REPORT_ID`, `/ban TELEGRAM_ID` and `/unban TELEGRAM_ID`. Approve a payment only after confirming its transaction reference in the actual payment account.
 
-For browser access, open `/ladmin` or select **Administrator sign in** on the welcome screen and authenticate with Telegram. Only the account whose Telegram ID matches `ADMIN_ID` can create an admin session; there is no shared admin password. The Telegram Login Widget requires HTTPS and the same domain configured with BotFather.
+For admin access, open `/ladmin` and choose **Open Admin Mini App in Telegram** for code-free sign-in using Telegram's signed Mini App identity. The browser Telegram Login Widget remains available as a fallback and requires HTTPS plus the same domain configured with BotFather. Only the account whose Telegram ID matches `ADMIN_ID` can create an admin session; there is no shared admin password.
 
 ## 5. Payment verification
 This application uses **manual transfer verification**, not an automatic bank API:

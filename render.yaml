@@ -14,6 +14,8 @@ services:
     envVars:
       - key: BOT_TOKEN
         sync: false
+      - key: BOT_MODE
+        value: polling
       - key: ADMIN_ID
         value: "7902432584"
       - key: WEBAPP_URL

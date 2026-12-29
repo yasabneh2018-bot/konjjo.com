@@ -2,7 +2,7 @@ import logging
 import os
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command, CommandObject
-from aiogram.types import Message as TgMessage, KeyboardButton, ReplyKeyboardMarkup, WebAppInfo, BotCommand, BotCommandScopeChat
+from aiogram.types import Message as TgMessage, KeyboardButton, ReplyKeyboardMarkup, WebAppInfo, BotCommand, BotCommandScopeChat, Update
 from app.database import SessionLocal
 from app.models import User, Payment, Match, Report, Like, Pass, Message, AppSetting
 from app.subscriptions import activate_premium, premium_is_active
@@ -35,11 +35,7 @@ def save_payment_account(key: str, value: str):
         else:
             setting.value = value
 
-async def start_bot():
-    token=os.getenv("BOT_TOKEN","")
-    if not token: raise RuntimeError("Set BOT_TOKEN in .env")
-    bot=Bot(token); dp=Dispatcher()
-
+def bot_commands():
     user_commands=[
         BotCommand(command="start",description="Open or start KONJJOO"),
         BotCommand(command="register",description="Register from Telegram"),
@@ -53,8 +49,11 @@ async def start_bot():
         BotCommand(command="help",description="Show all commands"),
     ]
     admin_commands=user_commands+[BotCommand(command="admin",description="Admin dashboard"),BotCommand(command="payments",description="Pending payments"),BotCommand(command="approve_deposit",description="Approve a deposit"),BotCommand(command="reject_deposit",description="Reject a deposit"),BotCommand(command="setpayment",description="Set payment account")]
-    await bot.set_my_commands(user_commands)
-    await bot.set_my_commands(admin_commands,scope=BotCommandScopeChat(chat_id=ADMIN_ID))
+    return user_commands, admin_commands
+
+
+def build_dispatcher() -> Dispatcher:
+    dp=Dispatcher()
 
     def user_menu():
         open_app=KeyboardButton(text="Open App",web_app=WebAppInfo(url=WEBAPP_URL))
@@ -426,4 +425,30 @@ async def start_bot():
         if text=="Ban": return await m.answer("Usage: /ban TELEGRAM_ID")
         if text=="Reports": return await reports(m)
 
-    await dp.start_polling(bot)
+    return dp
+
+
+async def start_bot():
+    token = os.getenv("BOT_TOKEN", "")
+    if not token:
+        raise RuntimeError("Set BOT_TOKEN before starting bot polling.")
+    bot = Bot(token)
+    user_commands, admin_commands = bot_commands()
+    await bot.set_my_commands(user_commands)
+    await bot.set_my_commands(admin_commands, scope=BotCommandScopeChat(chat_id=ADMIN_ID))
+    try:
+        await build_dispatcher().start_polling(bot)
+    finally:
+        await bot.session.close()
+
+
+async def dispatch_webhook_update(update_data: dict):
+    token = os.getenv("BOT_TOKEN", "")
+    if not token:
+        raise RuntimeError("Set BOT_TOKEN before processing Telegram webhooks.")
+    bot = Bot(token)
+    try:
+        update = Update.model_validate(update_data, context={"bot": bot})
+        await build_dispatcher().feed_update(bot, update)
+    finally:
+        await bot.session.close()

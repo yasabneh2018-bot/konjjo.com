@@ -1,12 +1,29 @@
 import os
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./meet_match.db")
-if not DATABASE_URL.startswith("sqlite:///"):
-    raise ValueError("This application supports SQLite only. Set DATABASE_URL to a sqlite:/// URL.")
-connect_args = {"check_same_thread": False}
-engine = create_engine(DATABASE_URL, connect_args=connect_args, future=True)
+def normalize_database_url(url: str) -> str:
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url.removeprefix("postgres://")
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url.removeprefix("postgresql://")
+    if url.startswith("postgresql+psycopg://") or url.startswith("sqlite:///"):
+        return url
+    raise ValueError("DATABASE_URL must use SQLite locally or PostgreSQL in production.")
+
+
+DATABASE_URL = normalize_database_url(
+    os.getenv("DATABASE_URL", "sqlite:///./meet_match.db")
+)
+if os.getenv("VERCEL") and not DATABASE_URL.startswith("postgresql+psycopg://"):
+    raise ValueError("Vercel deployments require a persistent PostgreSQL DATABASE_URL.")
+
+engine_options = {"future": True, "pool_pre_ping": True}
+if DATABASE_URL.startswith("sqlite:///"):
+    engine_options["connect_args"] = {"check_same_thread": False}
+else:
+    engine_options.update(pool_size=1, max_overflow=0, pool_recycle=300)
+engine = create_engine(DATABASE_URL, **engine_options)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 class Base(DeclarativeBase):
@@ -14,27 +31,27 @@ class Base(DeclarativeBase):
 
 def init_db():
     from app import models  # noqa
-    Base.metadata.create_all(bind=engine)
     with engine.begin() as connection:
+        if connection.dialect.name == "postgresql":
+            connection.exec_driver_sql("SELECT pg_advisory_xact_lock(75231401)")
+        Base.metadata.create_all(bind=connection)
         columns = {
-            row[1] for row in connection.exec_driver_sql("PRAGMA table_info(users)").fetchall()
+            column["name"] for column in inspect(connection).get_columns("users")
         }
-        if "premium_until" not in columns:
-            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN premium_until DATETIME")
-        if "occupation" not in columns:
-            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN occupation VARCHAR(80) DEFAULT ''")
-        if "interests" not in columns:
-            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN interests TEXT DEFAULT ''")
-        if "telegram_username" not in columns:
-            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN telegram_username VARCHAR(32) DEFAULT ''")
-        if "phone_number" not in columns:
-            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN phone_number VARCHAR(32) DEFAULT ''")
-        if "email" not in columns:
-            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN email VARCHAR(254)")
+        added_column_types = {
+            "premium_until": "TIMESTAMP" if connection.dialect.name == "postgresql" else "DATETIME",
+            "occupation": "VARCHAR(80) DEFAULT ''",
+            "interests": "TEXT DEFAULT ''",
+            "telegram_username": "VARCHAR(32) DEFAULT ''",
+            "phone_number": "VARCHAR(32) DEFAULT ''",
+            "email": "VARCHAR(254)",
+            "password_hash": "VARCHAR(255)",
+            "nearby_latitude": "FLOAT",
+            "nearby_longitude": "FLOAT",
+        }
+        for column, column_type in added_column_types.items():
+            if column not in columns:
+                connection.exec_driver_sql(
+                    f"ALTER TABLE users ADD COLUMN {column} {column_type}"
+                )
         connection.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON users(email)")
-        if "password_hash" not in columns:
-            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN password_hash VARCHAR(255)")
-        if "nearby_latitude" not in columns:
-            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN nearby_latitude FLOAT")
-        if "nearby_longitude" not in columns:
-            connection.exec_driver_sql("ALTER TABLE users ADD COLUMN nearby_longitude FLOAT")

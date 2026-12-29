@@ -4,3 +4,5 @@ aiogram==3.17.0
 SQLAlchemy==2.0.36
 python-dotenv==1.0.1
 python-multipart==0.0.20
+psycopg[binary]==3.2.13
+vercel-blob==0.6.6

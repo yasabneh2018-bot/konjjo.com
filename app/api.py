@@ -1,10 +1,15 @@
+import asyncio
+import hmac
+import logging
 import os
 import uuid
 import hashlib
 import secrets
 from math import asin, cos, radians, sin, sqrt
 from pathlib import Path
-from fastapi import APIRouter, Cookie, Depends, File, Header, HTTPException, Response, UploadFile
+from fastapi import APIRouter, Cookie, Depends, File, Header, HTTPException, Request, Response, UploadFile
+from aiogram import Bot
+from aiogram.exceptions import TelegramAPIError
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_
@@ -17,8 +22,10 @@ from app.security import (
     verify_telegram_session,
 )
 from app.subscriptions import activate_premium, premium_is_active
+from app.bot import dispatch_webhook_update
 
 router = APIRouter(prefix="/api")
+logger = logging.getLogger(__name__)
 UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", str(Path(__file__).parent / "static" / "uploads")))
 MAX_PHOTO_SIZE = 5 * 1024 * 1024
 NEARBY_RADIUS_KM = 25
@@ -47,10 +54,12 @@ def current_user(
         raise HTTPException(401, str(e))
     user = db.query(User).filter_by(tg_id=tg).first()
     if not user: raise HTTPException(404, "Complete your profile first.")
-    if user.is_banned: raise HTTPException(403, "Your account is restricted.")
-    if not user.gender or not user.interested_in:
+    is_admin = user.tg_id == int(os.getenv("ADMIN_ID", "7902432584"))
+    if user.is_banned and not is_admin: raise HTTPException(403, "Your account is restricted.")
+    if not is_admin and (not user.gender or not user.interested_in):
         raise HTTPException(404, "Complete your profile first.")
-    if not user.is_adult_verified or user.age < 18: raise HTTPException(403, "18+ verification required.")
+    if not is_admin and (not user.is_adult_verified or user.age < 18):
+        raise HTTPException(403, "18+ verification required.")
     return user
 
 def admin_user(user: User = Depends(current_user)):
@@ -205,9 +214,103 @@ def telegram_login(data: TelegramLoginIn, response: Response, db: Session = Depe
     }
 
 
+@router.post("/auth/admin/telegram")
+def admin_telegram_login(
+    data: TelegramLoginIn,
+    response: Response,
+    db: Session = Depends(db_session),
+):
+    try:
+        login = verify_telegram_login(data.model_dump(exclude_unset=True))
+    except ValueError as exc:
+        raise HTTPException(401, str(exc))
+
+    admin_id = int(os.getenv("ADMIN_ID", "7902432584"))
+    if login["id"] != admin_id:
+        raise HTTPException(403, "This Telegram account is not authorized for admin access.")
+
+    name = " ".join(
+        part for part in (data.first_name, data.last_name) if part
+    ).strip() or "Administrator"
+    return _complete_admin_login(admin_id, name, response, db)
+
+
+@router.post("/auth/admin/miniapp")
+def admin_miniapp_login(
+    response: Response,
+    x_telegram_init_data: str = Header(default=""),
+    db: Session = Depends(db_session),
+):
+    try:
+        telegram_user = verify_telegram_init_data(x_telegram_init_data)
+        telegram_id = int(telegram_user["id"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(401, str(exc))
+
+    admin_id = int(os.getenv("ADMIN_ID", "7902432584"))
+    if telegram_id != admin_id:
+        raise HTTPException(403, "This Telegram account is not authorized for admin access.")
+
+    name = " ".join(
+        part
+        for part in (telegram_user.get("first_name", ""), telegram_user.get("last_name", ""))
+        if part
+    ).strip() or "Administrator"
+    return _complete_admin_login(admin_id, name, response, db)
+
+
+def _complete_admin_login(
+    admin_id: int,
+    name: str,
+    response: Response,
+    db: Session,
+):
+    user = db.query(User).filter_by(tg_id=admin_id).first()
+    if not user:
+        user = User(
+            tg_id=admin_id,
+            name=name[:80],
+            age=18,
+            gender="",
+            interested_in="",
+            is_adult_verified=True,
+        )
+        db.add(user)
+        db.commit()
+
+    session = create_telegram_session(admin_id)
+    response.set_cookie(
+        "tg_session", session, max_age=30 * 86400, httponly=True,
+        samesite="lax", secure=os.getenv("COOKIE_SECURE", "0") == "1",
+    )
+    return {"ok": True, "authenticated": True, "is_admin": True}
+
+
 @router.post("/auth/logout")
 def telegram_logout(response: Response):
     response.delete_cookie("tg_session", samesite="lax")
+    return {"ok": True}
+
+
+@router.post("/telegram/webhook")
+async def telegram_webhook(request: Request):
+    secret = os.getenv("TELEGRAM_WEBHOOK_SECRET", "")
+    if not secret:
+        raise HTTPException(503, "Telegram webhook is not configured.")
+    received_secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not hmac.compare_digest(secret, received_secret):
+        raise HTTPException(403, "Invalid Telegram webhook secret.")
+    try:
+        update_data = await request.json()
+    except ValueError as exc:
+        raise HTTPException(400, "Invalid Telegram update payload.") from exc
+    if (
+        not isinstance(update_data, dict)
+        or not isinstance(update_data.get("update_id"), int)
+        or isinstance(update_data.get("update_id"), bool)
+    ):
+        raise HTTPException(400, "Invalid Telegram update payload.")
+    await dispatch_webhook_update(update_data)
     return {"ok": True}
 
 
@@ -225,10 +328,12 @@ def auth_status(
     except (KeyError, TypeError, ValueError):
         return {"authenticated": False, "has_profile": False}
     user = db.query(User).filter_by(tg_id=telegram_id).first()
+    is_admin = telegram_id == int(os.getenv("ADMIN_ID", "7902432584"))
     return {
         "authenticated": True,
-        "has_profile": bool(user and user.gender and user.interested_in),
+        "has_profile": is_admin or bool(user and user.gender and user.interested_in),
         "has_phone": bool(user and user.phone_number),
+        "is_admin": is_admin,
     }
 
 
@@ -297,10 +402,21 @@ async def upload_profile_photo(
         photo.content_type == "image/webp" and content[8:12] != b"WEBP"
     ):
         raise HTTPException(400, "The uploaded file is not a valid image of the selected type.")
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     filename = f"{uuid.uuid4().hex}{spec[1]}"
-    (UPLOAD_DIR / filename).write_bytes(content)
-    user.photo_url = f"/uploads/{filename}"
+    if os.getenv("VERCEL"):
+        from vercel import blob
+
+        uploaded = await blob.put_blob(
+            f"profile-photos/{filename}",
+            content,
+            access="public",
+            content_type=photo.content_type,
+        )
+        user.photo_url = uploaded.url
+    else:
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        (UPLOAD_DIR / filename).write_bytes(content)
+        user.photo_url = f"/uploads/{filename}"
     db.commit()
     return {"photo_url": user.photo_url}
 
@@ -549,11 +665,14 @@ def admin_overview(user: User = Depends(admin_user), db: Session = Depends(db_se
     payments = db.query(Payment).filter_by(status="pending").order_by(Payment.id.asc()).limit(50).all()
     reports = db.query(Report).filter_by(status="open").order_by(Report.id.asc()).limit(50).all()
     return {
+        "admin_id": user.tg_id,
         "users": db.query(User).count(),
+        "matches": db.query(Match).count(),
         "premium_users": sum(
             1 for member in db.query(User).filter_by(is_premium=True).all()
             if premium_is_active(member)
         ),
+        "open_reports_count": db.query(Report).filter_by(status="open").count(),
         "pending_payments": [
             {"id": p.id, "telegram_id": p.tg_id, "method": p.method,
              "reference": p.reference, "amount": p.amount}
@@ -565,6 +684,97 @@ def admin_overview(user: User = Depends(admin_user), db: Session = Depends(db_se
             for r in reports
         ],
     }
+
+
+@router.get("/admin/users")
+def admin_users(
+    unverified_only: bool = False,
+    user: User = Depends(admin_user),
+    db: Session = Depends(db_session),
+):
+    query = db.query(User).order_by(User.created_at.desc())
+    if unverified_only:
+        query = query.filter(
+            User.is_adult_verified == False,
+            User.age >= 18,
+            User.gender != "",
+            User.interested_in != "",
+        )
+    users = query.limit(100).all()
+    return {
+        "users": [
+            {
+                "telegram_id": member.tg_id,
+                "name": member.name,
+                "telegram_username": member.telegram_username,
+                "created_at": member.created_at.isoformat() if member.created_at else None,
+                "is_banned": member.is_banned,
+                "is_premium": premium_is_active(member),
+                "is_adult_verified": member.is_adult_verified,
+            }
+            for member in users
+        ]
+    }
+
+
+@router.post("/admin/users/{telegram_id}/verify")
+def verify_profile(
+    telegram_id: int,
+    user: User = Depends(admin_user),
+    db: Session = Depends(db_session),
+):
+    target = db.query(User).filter_by(tg_id=telegram_id).first()
+    if not target:
+        raise HTTPException(404, "User not found.")
+    if target.age < 18 or not target.gender or not target.interested_in:
+        raise HTTPException(400, "The profile must be complete and 18 or older.")
+    target.is_adult_verified = True
+    db.commit()
+    return {"ok": True, "is_adult_verified": target.is_adult_verified}
+
+
+class AnnouncementIn(BaseModel):
+    message: str = Field(min_length=1, max_length=1000)
+
+
+@router.post("/admin/announcements")
+async def send_announcement(
+    data: AnnouncementIn,
+    user: User = Depends(admin_user),
+    db: Session = Depends(db_session),
+):
+    token = os.getenv("BOT_TOKEN", "")
+    if not token:
+        raise HTTPException(503, "Telegram bot announcements are not configured.")
+
+    recipients = [
+        telegram_id
+        for (telegram_id,) in db.query(User.tg_id).filter(
+            User.email.is_(None),
+            User.is_banned == False,
+            User.tg_id != user.tg_id,
+        ).all()
+    ]
+    semaphore = asyncio.Semaphore(20)
+
+    async def deliver(telegram_id: int) -> bool:
+        async with semaphore:
+            try:
+                await bot.send_message(telegram_id, data.message)
+                return True
+            except TelegramAPIError as exc:
+                logger.warning(
+                    "Announcement delivery failed for Telegram user %s: %s",
+                    telegram_id,
+                    exc,
+                )
+                return False
+
+    async with Bot(token) as bot:
+        results = await asyncio.gather(*(deliver(telegram_id) for telegram_id in recipients))
+    sent = sum(results)
+    return {"ok": True, "sent": sent, "failed": len(results) - sent}
+
 
 @router.post("/admin/payments/{payment_id}/review")
 def review_payment(

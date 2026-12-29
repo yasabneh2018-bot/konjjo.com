@@ -12,6 +12,17 @@
 <section id="startSplash" class="start-splash-screen">
 <img class="launch-image" src="konjjo-launch.png" alt="KONJJOO dating app: Meet, Match, Love">
 <button id="getStarted" class="get-started" type="button">Get Started</button>
+<button id="adminSignIn" class="admin-signin-link" type="button">Administrator sign in</button>
+</section>
+<section id="adminLogin" class="admin-login-screen hidden">
+<header class="admin-login-header"><button id="adminLoginBack" type="button" aria-label="Back">←</button><span>Secure administrator access</span></header>
+<div class="admin-login-card">
+<div class="admin-login-emblem" aria-hidden="true">🛡️</div>
+<h1>Admin sign in</h1>
+<p>Continue with the Telegram account authorized to manage KONJJOO.</p>
+<div id="adminTelegramLoginWidget" class="telegram-login-widget" aria-label="Sign in to the admin dashboard with Telegram"></div>
+<p class="admin-login-note">Only the configured administrator account can access the dashboard. Sign-in requires HTTPS and the bot domain configured in BotFather.</p>
+</div>
 </section>
 <section id="auth" class="panel auth-panel hidden">
 <h2 id="authTitle">Create Your Account</h2>
@@ -171,7 +182,20 @@
 <button id="saveSettings" type="button">Save preferences</button>
 <button class="settings-logout" type="button" onclick="document.getElementById('logoutButton').click()">Log Out</button>
 </div>
-<div id="adminView" class="hidden panel"><h2>Admin dashboard</h2><div id="adminSummary"></div></div>
+<div id="adminView" class="hidden">
+<header class="admin-dashboard-header"><button id="adminBack" type="button" aria-label="Back to app">←</button><div><span class="admin-dashboard-eyebrow">KONJJOO · ADMIN</span><h1>Admin Dashboard</h1></div><span></span></header>
+<div class="admin-emblem" aria-hidden="true">🛡️<span>★</span></div>
+<div id="adminStats" class="admin-stats" aria-label="Platform statistics"></div>
+<nav class="admin-actions" aria-label="Admin actions">
+<button type="button" data-admin-tool="users"><span aria-hidden="true">👥</span><b>Manage Users</b><i>›</i></button>
+<button type="button" data-admin-tool="verify"><span aria-hidden="true">✅</span><b>Verify Profiles</b><i>›</i></button>
+<button type="button" data-admin-tool="reports"><span aria-hidden="true">📋</span><b>View Reports</b><i>›</i></button>
+<button type="button" data-admin-tool="payments"><span aria-hidden="true">💳</span><b>Review Payments</b><i>›</i></button>
+<button type="button" data-admin-tool="announcement"><span aria-hidden="true">📣</span><b>Send Announcement</b><i>›</i></button>
+</nav>
+<section id="adminTools" class="admin-tools hidden" aria-live="polite"></section>
+<footer id="adminIdentity" class="admin-identity"></footer>
+</div>
 </section>
 <section id="matchOverlay" class="match-overlay hidden" aria-label="It's a match">
 <div class="match-status">13:00</div>

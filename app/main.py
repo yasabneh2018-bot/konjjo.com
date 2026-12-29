@@ -8,7 +8,7 @@ load_dotenv()
 import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from app.database import init_db
 from app.api import router, UPLOAD_DIR
@@ -63,6 +63,21 @@ async def block_writes_during_migration(request: Request, call_next):
 
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+
+@app.get("/ladmin")
+def admin_login_page():
+    return FileResponse(
+        STATIC_DIR / "index.html",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/ladmin/")
+def redirect_admin_login_page():
+    return RedirectResponse("/ladmin", status_code=308)
+
+
 if not os.getenv("VERCEL"):
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")

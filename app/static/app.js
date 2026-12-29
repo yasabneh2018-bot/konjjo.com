@@ -1,5 +1,6 @@
 const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
 const initData=tg?.initData||"";
+const isAdminLoginPath=location.pathname==="/ladmin"||location.pathname==="/ladmin/";
 const $=s=>document.querySelector(s);
 let people=[],activeMatch=null,me=null,matchedTargetId=null,matchedTargetName="",matchesById={},nearbyMode=false,telegramLoginBotUsername="",adminOverview=null,activeAdminTool="";
 const profileActions=new Map();
@@ -178,8 +179,8 @@ $("#homeMenuBackdrop").onclick=closeHomeMenu;
 document.querySelectorAll("[data-menu-tab]").forEach(b=>b.onclick=()=>{const name=b.dataset.menuTab;closeHomeMenu();tab(name);if(name==="premium"){$("#premiumStatus").textContent=me?.premium?"Premium membership is active.":"Premium is not active. Submit payment details below for admin verification.";loadPaymentConfig(true)}});
 $("#adminNotificationsButton").onclick=()=>{tab("admin");loadAdmin()};
 $("#adminSignIn").onclick=async()=>{if(initData){try{await api("/auth/admin/miniapp",{method:"POST",body:"{}"});await boot()}catch(error){toast(error.message)}return}show("adminLogin")};
-$("#adminLoginBack").onclick=()=>show("startSplash");
-$("#adminBack").onclick=()=>show("startSplash");
+$("#adminLoginBack").onclick=()=>isAdminLoginPath?window.location.assign("/"):show("startSplash");
+$("#adminBack").onclick=()=>isAdminLoginPath?window.location.assign("/"):show("startSplash");
 $("#adminView").addEventListener("click",event=>{const target=event.target instanceof Element?event.target:null;if(!target)return;const toolButton=target.closest("[data-admin-tool]");if(toolButton){openAdminTool(toolButton.dataset.adminTool);return}const actionButton=target.closest("[data-admin]");if(actionButton){adminAction(actionButton);return}if(target.closest("[data-admin-close]")){$("#adminTools").classList.add("hidden");activeAdminTool=""}});
 $("#premiumGo").onclick=()=>$("#premiumDetails").classList.toggle("hidden");
 $("#logoutButton").onclick=async()=>{closeHomeMenu();try{await api("/auth/logout",{method:"POST",body:"{}"})}catch(e){toast(e.message)}finally{show("auth");setAuthMode("login")}};
@@ -215,9 +216,15 @@ $("#getStarted").onclick=()=>{
   }
 };
 
+if(isAdminLoginPath)show("adminLogin");
 loadPaymentConfig();
 
-if(initData){
+if(isAdminLoginPath){
+api("/auth/status").then(status=>{
+if(status.is_admin)return resumeAuthenticatedSession(status);
+if(initData)toast("This Telegram account is not authorized for admin access.");
+}).catch(error=>{if(initData)toast(error.message);else console.error("Unable to check the administrator session.",error)});
+}else if(initData){
 api("/auth/status").then(resumeAuthenticatedSession).catch(error=>{show("auth");toast(error.message)});
 }else{
 api("/auth/status").then(status=>{if(status.authenticated)boot()}).catch(error=>toast(error.message));

@@ -2,7 +2,17 @@ import logging
 import os
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command, CommandObject
-from aiogram.types import Message as TgMessage, KeyboardButton, ReplyKeyboardMarkup, WebAppInfo, BotCommand, BotCommandScopeChat, Update
+from aiogram.types import (
+    BotCommand,
+    BotCommandScopeChat,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    KeyboardButton,
+    Message as TgMessage,
+    ReplyKeyboardMarkup,
+    Update,
+    WebAppInfo,
+)
 from app.database import SessionLocal
 from app.models import User, Payment, Match, Report, Like, Pass, Message, AppSetting
 from app.subscriptions import activate_premium, premium_is_active
@@ -12,6 +22,7 @@ logger = logging.getLogger(__name__)
 ADMIN_ID=int(os.getenv("ADMIN_ID","7902432584"))
 configured_webapp_url=os.getenv("WEBAPP_URL","").strip()
 WEBAPP_URL=configured_webapp_url if configured_webapp_url.lower().startswith("https://") else "https://konjjo.onrender.com/"
+ADMIN_LOGIN_URL=f"{WEBAPP_URL.rstrip('/')}/ladmin"
 
 def get_payment_accounts():
     keys = ("TELEBIRR_ACCOUNT", "CBE_ACCOUNT")
@@ -89,6 +100,25 @@ async def configure_webhook_bot_commands():
         await bot.session.close()
 
 
+def admin_menu():
+    return ReplyKeyboardMarkup(keyboard=[
+        [
+            KeyboardButton(text="Open App", web_app=WebAppInfo(url=WEBAPP_URL)),
+            KeyboardButton(text="Admin"),
+            KeyboardButton(text="Users"),
+        ],
+        [KeyboardButton(text="Payments")],
+        [KeyboardButton(text="Approve Deposit"), KeyboardButton(text="Reject Deposit"), KeyboardButton(text="Set Payment")],
+        [KeyboardButton(text="Ban"), KeyboardButton(text="Reports"), KeyboardButton(text="Help")],
+    ], resize_keyboard=True)
+
+
+def admin_login_keyboard():
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="Open Admin Sign In", url=ADMIN_LOGIN_URL)],
+    ])
+
+
 def build_dispatcher() -> Dispatcher:
     dp=Dispatcher()
 
@@ -98,14 +128,6 @@ def build_dispatcher() -> Dispatcher:
             [open_app,KeyboardButton(text="Register"),KeyboardButton(text="Profile")],
             [KeyboardButton(text="Matches"),KeyboardButton(text="Likes"),KeyboardButton(text="Activity")],
             [KeyboardButton(text="Premium"),KeyboardButton(text="Deposit"),KeyboardButton(text="Help")],
-        ],resize_keyboard=True)
-
-    def admin_menu():
-        return ReplyKeyboardMarkup(keyboard=[
-            [KeyboardButton(text="Open App", web_app=WebAppInfo(url=WEBAPP_URL)),KeyboardButton(text="Admin"),KeyboardButton(text="Users")],
-            [KeyboardButton(text="Payments")],
-            [KeyboardButton(text="Approve Deposit"),KeyboardButton(text="Reject Deposit"),KeyboardButton(text="Set Payment")],
-            [KeyboardButton(text="Ban"),KeyboardButton(text="Reports"),KeyboardButton(text="Help")],
         ],resize_keyboard=True)
 
     @dp.message(Command("start","app"))
@@ -296,7 +318,10 @@ def build_dispatcher() -> Dispatcher:
         try:
             users=db.query(User).count(); pending=db.query(Payment).filter_by(status="pending").count()
             reports=db.query(Report).filter_by(status="open").count()
-            await m.answer(f"ADMIN DASHBOARD\nUsers: {users}\nPending payments: {pending}\nOpen reports: {reports}\nUse /payments, /reports, /users, /approve ID, /reject ID, /resolve ID, /ban ID, /unban ID.")
+            await m.answer(
+                f"ADMIN DASHBOARD\nUsers: {users}\nPending payments: {pending}\nOpen reports: {reports}\nUse /payments, /reports, /users, /approve ID, /reject ID, /resolve ID, /ban ID, /unban ID.",
+                reply_markup=admin_login_keyboard(),
+            )
         finally: db.close()
 
     @dp.message(Command("users"))
@@ -453,7 +478,13 @@ def build_dispatcher() -> Dispatcher:
         if text=="Deposit": return await m.answer("Usage: /deposit Telebirr REFERENCE or /deposit CBE REFERENCE")
         if text=="Help": return await help_cmd(m)
         if not is_admin(m): return
-        if text=="Admin": return await admin(m)
+        if text=="Admin":
+            if not is_admin(m):
+                return
+            return await m.answer(
+                "Open the secure browser sign-in page:",
+                reply_markup=admin_login_keyboard(),
+            )
         if text=="Users": return await users(m)
         if text=="Payments": return await payments(m)
         if text=="Approve Deposit": return await m.answer("Send /approve_deposit PAYMENT_ID")

@@ -99,7 +99,7 @@ Python + FastAPI + aiogram application. The Mini App is opened from Telegram and
 - Matched-only messaging, block and report
 - Manual Telebirr and CBE Birr payment-reference submission and admin approval; approved premium lasts 30 days and unlocks seeing incoming likes
 - Telegram Mini App admin dashboard for payment review, reports and user bans; Telegram admin commands for the same core operations
-- The admin Telegram menu includes an Open App button; send `/start` to refresh an existing keyboard.
+- The admin Telegram menu includes an **Admin** button that opens the secure browser sign-in page, plus an **Open App** button; send `/start` to refresh an existing keyboard.
 - Telegram signup pre-fills the Telegram display name and username; phone sharing requires the user to approve Telegram's contact prompt.
 - SQLite database for local development; PostgreSQL for Vercel production
 
@@ -161,7 +161,7 @@ The local SQLite database is created automatically on first startup. Existing SQ
 
 Telegram's command menu lists regular user commands for everyone and adds admin commands only in the configured administrator's chat. This is configured for both polling and webhook startup, so the admin can discover `/admin` without publishing it to all users. Admin-only handlers still verify the sender's Telegram ID. Admin commands include `/admin`, `/users`, `/payments`, `/reports`, `/approve PAYMENT_ID`, `/reject PAYMENT_ID`, `/resolve REPORT_ID`, `/ban TELEGRAM_ID` and `/unban TELEGRAM_ID`. Approve a payment only after confirming its transaction reference in the actual payment account.
 
-For admin access in Telegram, open `@konjjoobot` and send `/admin`. The command is restricted to the Telegram ID configured as `ADMIN_ID`. For browser access, open `/ladmin` and authenticate with Telegram; the Telegram Login Widget requires HTTPS and the same domain configured with BotFather. There is no shared admin password.
+For admin access in Telegram, tap **Admin** in the bot menu to open `/ladmin` in a browser, or send `/admin` for a text summary and sign-in link. Both are restricted to the Telegram ID configured as `ADMIN_ID`. The browser page uses Telegram's Login Widget and requires HTTPS and the same domain configured with BotFather. Telegram controls when and whether it sends a login code; KONJJOO cannot override Telegram's delivery. There is no shared admin password.
 
 ## 5. Payment verification
 This application uses **manual transfer verification**, not an automatic bank API:

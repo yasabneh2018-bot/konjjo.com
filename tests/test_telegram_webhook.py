@@ -6,7 +6,15 @@ from unittest.mock import AsyncMock, Mock, patch
 from fastapi import HTTPException
 
 from app import api
-from app.bot import ADMIN_ID, bot_commands, bot_help_text, configure_bot_commands
+from app.bot import (
+    ADMIN_ID,
+    ADMIN_LOGIN_URL,
+    admin_login_keyboard,
+    admin_menu,
+    bot_commands,
+    bot_help_text,
+    configure_bot_commands,
+)
 from app.database import normalize_database_url
 from app import main
 
@@ -57,6 +65,21 @@ class TelegramWebhookTests(unittest.TestCase):
 
 
 class BotCommandTests(unittest.TestCase):
+    def test_admin_menu_button_opens_the_browser_sign_in_page(self):
+        keyboard = admin_menu()
+        admin_button = next(
+            button
+            for row in keyboard.keyboard
+            for button in row
+            if button.text == "Admin"
+        )
+        login_keyboard = admin_login_keyboard()
+        login_button = login_keyboard.inline_keyboard[0][0]
+
+        self.assertIsNone(admin_button.web_app)
+        self.assertEqual(login_button.url, ADMIN_LOGIN_URL)
+        self.assertTrue(ADMIN_LOGIN_URL.endswith("/ladmin"))
+
     def test_admin_commands_are_scoped_to_the_configured_admin_chat(self):
         async def configure():
             bot = Mock()

@@ -148,7 +148,7 @@ The local web page is at `http://127.0.0.1:8000`, but Telegram cannot load local
 
 Locally, the bot polling process and API run together when `BOT_TOKEN` is configured and `BOT_MODE=polling`. Without a token, the HTTP app can start for frontend checks, but Telegram sign-in and bot features will not work. Do not run multiple copies with the same bot token.
 
-The local SQLite database is created automatically on first startup. Existing SQLite databases receive missing columns automatically. Local photos are stored under `app/static/uploads`; back up that folder along with the database. Vercel uses PostgreSQL and Blob instead.
+The local SQLite database is created automatically on first startup. Existing SQLite databases receive missing columns automatically. PostgreSQL startup widens Telegram ID columns to 64-bit integers in place, preserving existing rows. Local photos are stored under `app/static/uploads`; back up that folder along with the database. Vercel uses PostgreSQL and Blob instead.
 
 ## 4. Bot setup
 1. Open Telegram and message @BotFather.

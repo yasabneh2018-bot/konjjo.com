@@ -1,5 +1,5 @@
 import os
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import BigInteger, create_engine, inspect
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
 def normalize_database_url(url: str) -> str:
@@ -29,6 +29,38 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 class Base(DeclarativeBase):
     pass
 
+
+TELEGRAM_ID_COLUMNS = {
+    "users": ("tg_id",),
+    "likes": ("from_tg", "to_tg"),
+    "passes": ("from_tg", "to_tg"),
+    "matches": ("user_a", "user_b"),
+    "payments": ("tg_id",),
+    "messages": ("sender_tg", "receiver_tg"),
+    "blocks": ("blocker_tg", "blocked_tg"),
+    "reports": ("reporter_tg", "reported_tg"),
+}
+
+
+def widen_telegram_id_columns(connection):
+    if connection.dialect.name != "postgresql":
+        return
+    inspector = inspect(connection)
+    for table, columns in TELEGRAM_ID_COLUMNS.items():
+        existing_columns = {
+            column["name"]: column["type"]
+            for column in inspector.get_columns(table)
+        }
+        for column in columns:
+            column_type = existing_columns.get(column)
+            if column_type is None or isinstance(column_type, BigInteger):
+                continue
+            connection.exec_driver_sql(
+                f'ALTER TABLE "{table}" ALTER COLUMN "{column}" '
+                f'TYPE BIGINT USING "{column}"::BIGINT'
+            )
+
+
 def init_db():
     from app import models  # noqa
     with engine.begin() as connection:
@@ -54,4 +86,5 @@ def init_db():
                 connection.exec_driver_sql(
                     f"ALTER TABLE users ADD COLUMN {column} {column_type}"
                 )
+        widen_telegram_id_columns(connection)
         connection.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON users(email)")

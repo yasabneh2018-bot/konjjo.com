@@ -25,7 +25,10 @@ WEBAPP_URL=configured_webapp_url if configured_webapp_url.lower().startswith("ht
 ADMIN_LOGIN_URL=f"{WEBAPP_URL.rstrip('/')}/ladmin"
 
 def get_payment_accounts():
-    keys = ("TELEBIRR_ACCOUNT", "CBE_ACCOUNT")
+    keys = (
+        "TELEBIRR_ACCOUNT", "CBE_ACCOUNT",
+        "TELEBIRR_ACCOUNT_HOLDER", "CBE_ACCOUNT_HOLDER",
+    )
     with SessionLocal() as db:
         settings = {
             setting.key: setting.value
@@ -34,6 +37,8 @@ def get_payment_accounts():
     return (
         settings.get("TELEBIRR_ACCOUNT") or os.getenv("TELEBIRR_ACCOUNT", "Not configured"),
         settings.get("CBE_ACCOUNT") or os.getenv("CBE_ACCOUNT", "Not configured"),
+        settings.get("TELEBIRR_ACCOUNT_HOLDER") or os.getenv("TELEBIRR_ACCOUNT_HOLDER", ""),
+        settings.get("CBE_ACCOUNT_HOLDER") or os.getenv("CBE_ACCOUNT_HOLDER", ""),
     )
 
 def is_admin(m): return m.from_user and m.from_user.id == ADMIN_ID
@@ -269,8 +274,10 @@ def build_dispatcher() -> Dispatcher:
 
     @dp.message(Command("premium"))
     async def premium(m:TgMessage):
-        telebirr,cbe=get_payment_accounts()
-        await m.answer(f"Premium payment methods:\nTelebirr: {telebirr}\nCBE Birr: {cbe}\nSend a request with /deposit METHOD REFERENCE.")
+        telebirr,cbe,telebirr_holder,cbe_holder=get_payment_accounts()
+        telebirr_details=f"{telebirr_holder}\n{telebirr}" if telebirr_holder else telebirr
+        cbe_details=f"{cbe_holder}\n{cbe}" if cbe_holder else cbe
+        await m.answer(f"Premium payment methods:\nTelebirr:\n{telebirr_details}\nCBE Birr:\n{cbe_details}\nSend a request with /deposit METHOD REFERENCE.")
 
     @dp.message(Command("payment"))
     async def payment(m:TgMessage):
@@ -365,8 +372,54 @@ def build_dispatcher() -> Dispatcher:
         db=SessionLocal()
         try:
             rows=db.query(Payment).filter_by(status="pending").order_by(Payment.id.asc()).limit(30).all()
-            await m.answer("Pending payments:\n"+("\n".join(f"#{p.id} user {p.tg_id} | {p.method} | {p.amount} ETB | ref {p.reference}" for p in rows) if rows else "None"))
+            if not rows:
+                return await m.answer("No pending payments.")
+            for payment in rows:
+                keyboard = InlineKeyboardMarkup(inline_keyboard=[[
+                    InlineKeyboardButton(text="Approve", callback_data=f"approve_payment:{payment.id}"),
+                    InlineKeyboardButton(text="Reject", callback_data=f"reject_payment:{payment.id}"),
+                ]])
+                await m.answer(
+                    f"Payment #{payment.id}\nUser: {payment.tg_id}\nMethod: {payment.method}\n"
+                    f"Amount: {payment.amount} ETB\nReference: {payment.reference}",
+                    reply_markup=keyboard,
+                )
         finally: db.close()
+
+    @dp.callback_query(F.data.startswith("approve_payment:"))
+    async def approve_payment_callback(callback):
+        await review_payment_callback(callback, approved=True)
+
+    @dp.callback_query(F.data.startswith("reject_payment:"))
+    async def reject_payment_callback(callback):
+        await review_payment_callback(callback, approved=False)
+
+    async def review_payment_callback(callback, approved):
+        if not is_admin(callback.message):
+            return await callback.answer("Not authorized.", show_alert=True)
+        try:
+            payment_id = int(callback.data.rsplit(":", 1)[1])
+        except (TypeError, ValueError):
+            return await callback.answer("Invalid payment.", show_alert=True)
+        db = SessionLocal()
+        try:
+            payment = db.query(Payment).filter_by(id=payment_id).first()
+            if not payment:
+                return await callback.answer("Payment not found.", show_alert=True)
+            if payment.status != "pending":
+                return await callback.answer(f"Payment is already {payment.status}.", show_alert=True)
+            user = db.query(User).filter_by(tg_id=payment.tg_id).first()
+            if not user:
+                return await callback.answer("User account not found.", show_alert=True)
+            payment.status = "approved" if approved else "rejected"
+            if approved:
+                activate_premium(user)
+            db.commit()
+            await callback.message.edit_reply_markup(reply_markup=None)
+            await callback.answer(f"Payment {payment.status}.")
+            await callback.message.answer(f"Payment #{payment_id} was {payment.status}.")
+        finally:
+            db.close()
 
     async def review(m, command, approved):
         if not is_admin(m): return await m.answer("FAILURE: Not authorized.")
@@ -408,13 +461,18 @@ def build_dispatcher() -> Dispatcher:
             return await m.answer("Not authorized.")
         parts=(c.args or "").split(maxsplit=1)
         if len(parts)!=2:
-            return await m.answer("Usage: /setpayment Telebirr ACCOUNT_OR_DETAILS")
+            return await m.answer("Usage: /setpayment Telebirr HOLDER | ACCOUNT")
         method,account=parts
         method_key={"telebirr":"TELEBIRR_ACCOUNT","cbe":"CBE_ACCOUNT","cbebirr":"CBE_ACCOUNT"}.get(method.lower())
         if not method_key:
             return await m.answer("Method must be Telebirr or CBE.")
+        holder_key={"telebirr":"TELEBIRR_ACCOUNT_HOLDER","cbe":"CBE_ACCOUNT_HOLDER","cbebirr":"CBE_ACCOUNT_HOLDER"}[method.lower()]
+        holder,separator,account_number=account.partition("|")
+        if separator:
+            save_payment_account(holder_key,holder.strip())
+            account=account_number
         save_payment_account(method_key,account.strip())
-        await m.answer(f"{method.capitalize()} payment account updated.")
+        await m.answer(f"{method.capitalize()} payment account updated. It will appear in the Mini App Premium page.")
 
     async def set_ban(m,c,banned):
         if not is_admin(m): return await m.answer("Not authorized.")

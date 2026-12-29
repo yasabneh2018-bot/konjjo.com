@@ -638,6 +638,26 @@ def payment(data:PaymentIn,user:User=Depends(current_user),db:Session=Depends(db
     db.add(p); db.commit()
     return {"ok":True,"payment_id":p.id,"status":"pending"}
 
+@router.get("/payments/latest")
+def latest_payment(user: User = Depends(current_user), db: Session = Depends(db_session)):
+    payment = (
+        db.query(Payment)
+        .filter_by(tg_id=user.tg_id)
+        .order_by(Payment.id.desc())
+        .first()
+    )
+    if not payment:
+        return {"payment": None}
+    return {
+        "payment": {
+            "id": payment.id,
+            "method": payment.method,
+            "reference": payment.reference,
+            "amount": payment.amount,
+            "status": payment.status,
+        }
+    }
+
 @router.post("/block/{target_id}")
 def block(target_id:int,user:User=Depends(current_user),db:Session=Depends(db_session)):
     if target_id == user.tg_id or not db.query(User).filter_by(tg_id=target_id).first():
@@ -833,10 +853,15 @@ def public_config(response: Response, db: Session = Depends(db_session)):
     settings = {
         setting.key: setting.value
         for setting in db.query(AppSetting).filter(
-            AppSetting.key.in_(("TELEBIRR_ACCOUNT", "CBE_ACCOUNT"))
+            AppSetting.key.in_((
+                "TELEBIRR_ACCOUNT", "CBE_ACCOUNT",
+                "TELEBIRR_ACCOUNT_HOLDER", "CBE_ACCOUNT_HOLDER",
+            ))
         ).all()
     }
     return {"price": int(os.getenv("PREMIUM_PRICE_ETB","100")),
             "telebirr": settings.get("TELEBIRR_ACCOUNT") or os.getenv("TELEBIRR_ACCOUNT","Set Telebirr account in .env"),
             "cbe": settings.get("CBE_ACCOUNT") or os.getenv("CBE_ACCOUNT","Set CBE Birr account in .env"),
+            "telebirr_holder": settings.get("TELEBIRR_ACCOUNT_HOLDER") or os.getenv("TELEBIRR_ACCOUNT_HOLDER",""),
+            "cbe_holder": settings.get("CBE_ACCOUNT_HOLDER") or os.getenv("CBE_ACCOUNT_HOLDER",""),
             "bot_username": os.getenv("BOT_USERNAME", "")}

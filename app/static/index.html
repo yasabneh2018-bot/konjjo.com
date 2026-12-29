@@ -147,12 +147,13 @@
 </ul>
 <img class="premium-crown" src="premium-badge.png" alt="">
 <p id="premiumStatus" class="muted"></p>
-<button id="premiumGo" class="premium-go" type="button">Go Premium</button>
-<div id="premiumDetails" class="premium-details hidden">
+<div id="premiumDetails" class="premium-details">
 <h3 id="price">100 ETB</h3><button id="loadLikes" class="secondary" type="button">See who liked you</button><div id="likesList"></div>
 <p class="muted">Pay using the details below, then submit the transaction reference.</p>
-<div class="paybox"><b>Telebirr</b><p id="telebirr">Set by administrator</p></div><div class="paybox"><b>CBE Birr</b><p id="cbe">Set by administrator</p></div>
+<div class="paybox paybox-telebirr"><div class="payment-method-title"><img src="telebirr-logo.png" alt="Telebirr logo"><b>Telebirr</b></div><div class="payment-account-row"><div><small>Account holder</small><p id="telebirrHolder">Set by administrator</p><small>Account</small><p id="telebirr">Set by administrator</p></div><button type="button" class="copy-payment" data-copy-target="telebirr" aria-label="Copy Telebirr account">Copy</button></div></div>
+<div class="paybox paybox-cbe"><div class="payment-method-title"><img src="cbe-logo.png" alt="CBE logo"><b>CBE Birr</b></div><div class="payment-account-row"><div><small>Account holder</small><p id="cbeHolder">Set by administrator</p><small>Account</small><p id="cbe">Set by administrator</p></div><button type="button" class="copy-payment" data-copy-target="cbe" aria-label="Copy CBE Birr account">Copy</button></div></div>
 <form id="paymentForm"><label>Payment method<select name="method"><option>Telebirr</option><option>CBE Birr</option></select></label><label>Transaction reference<input name="reference" required minlength="3" maxlength="120"></label><button class="primary">Submit for verification</button></form><p id="paymentMsg" class="muted"></p>
+<p id="paymentStatus" class="payment-status muted"></p>
 </div>
 </div>
 </div>

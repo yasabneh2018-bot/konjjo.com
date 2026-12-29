@@ -1,11 +1,10 @@
 import logging
 import os
-from pathlib import Path
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command, CommandObject
 from aiogram.types import Message as TgMessage, KeyboardButton, ReplyKeyboardMarkup, WebAppInfo, BotCommand, BotCommandScopeChat
 from app.database import SessionLocal
-from app.models import User, Payment, Match, Report, Like, Pass, Message
+from app.models import User, Payment, Match, Report, Like, Pass, Message, AppSetting
 from app.subscriptions import activate_premium, premium_is_active
 from sqlalchemy import or_
 
@@ -14,24 +13,27 @@ ADMIN_ID=int(os.getenv("ADMIN_ID","7902432584"))
 configured_webapp_url=os.getenv("WEBAPP_URL","").strip()
 WEBAPP_URL=configured_webapp_url if configured_webapp_url.lower().startswith("https://") else "https://konjjo.onrender.com/"
 
+def get_payment_accounts():
+    keys = ("TELEBIRR_ACCOUNT", "CBE_ACCOUNT")
+    with SessionLocal() as db:
+        settings = {
+            setting.key: setting.value
+            for setting in db.query(AppSetting).filter(AppSetting.key.in_(keys)).all()
+        }
+    return (
+        settings.get("TELEBIRR_ACCOUNT") or os.getenv("TELEBIRR_ACCOUNT", "Not configured"),
+        settings.get("CBE_ACCOUNT") or os.getenv("CBE_ACCOUNT", "Not configured"),
+    )
 
 def is_admin(m): return m.from_user and m.from_user.id == ADMIN_ID
 
-def set_env_value(key: str, value: str):
-    os.environ[key] = value
-    env_path = Path(".env")
-    lines = env_path.read_text(encoding="utf-8").splitlines() if env_path.exists() else []
-    updated = False
-    output = []
-    for line in lines:
-        if line.startswith(key + "="):
-            output.append(f"{key}={value}")
-            updated = True
+def save_payment_account(key: str, value: str):
+    with SessionLocal.begin() as db:
+        setting = db.get(AppSetting, key)
+        if setting is None:
+            db.add(AppSetting(key=key, value=value))
         else:
-            output.append(line)
-    if not updated:
-        output.append(f"{key}={value}")
-    env_path.write_text("\n".join(output).rstrip() + "\n", encoding="utf-8")
+            setting.value = value
 
 async def start_bot():
     token=os.getenv("BOT_TOKEN","")
@@ -209,8 +211,7 @@ async def start_bot():
 
     @dp.message(Command("premium"))
     async def premium(m:TgMessage):
-        telebirr=os.getenv("TELEBIRR_ACCOUNT","Not configured")
-        cbe=os.getenv("CBE_ACCOUNT","Not configured")
+        telebirr,cbe=get_payment_accounts()
         await m.answer(f"Premium payment methods:\nTelebirr: {telebirr}\nCBE Birr: {cbe}\nSend a request with /deposit METHOD REFERENCE.")
 
     @dp.message(Command("payment"))
@@ -351,7 +352,7 @@ async def start_bot():
         method_key={"telebirr":"TELEBIRR_ACCOUNT","cbe":"CBE_ACCOUNT","cbebirr":"CBE_ACCOUNT"}.get(method.lower())
         if not method_key:
             return await m.answer("Method must be Telebirr or CBE.")
-        set_env_value(method_key,account.strip())
+        save_payment_account(method_key,account.strip())
         await m.answer(f"{method.capitalize()} payment account updated.")
 
     async def set_ban(m,c,banned):

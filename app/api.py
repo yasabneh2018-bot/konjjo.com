@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_
 from app.database import SessionLocal
-from app.models import User, Like, Match, Payment, Message, Block, Report, Pass
+from app.models import User, Like, Match, Payment, Message, Block, Report, Pass, AppSetting
 from app.security import (
     create_telegram_session,
     verify_telegram_init_data,
@@ -184,7 +184,7 @@ def email_login(data: EmailAuthIn, response: Response, db: Session = Depends(db_
 @router.post("/auth/telegram")
 def telegram_login(data: TelegramLoginIn, response: Response, db: Session = Depends(db_session)):
     try:
-        login = verify_telegram_login(data.model_dump())
+        login = verify_telegram_login(data.model_dump(exclude_unset=True))
     except ValueError as exc:
         raise HTTPException(401, str(exc))
     telegram_id = login["id"]
@@ -304,6 +304,18 @@ async def upload_profile_photo(
     db.commit()
     return {"photo_url": user.photo_url}
 
+def _filter_discovery_gender(query, user: User):
+    if user.gender == "Man":
+        wanted_gender, accepted_preferences = "Woman", ("Men", "Everyone")
+    elif user.gender == "Woman":
+        wanted_gender, accepted_preferences = "Man", ("Women", "Everyone")
+    else:
+        wanted_gender = {"Women": "Woman", "Men": "Man"}.get(user.interested_in)
+        accepted_preferences = ("Everyone",)
+    if wanted_gender:
+        query = query.filter(User.gender == wanted_gender)
+    return query.filter(User.interested_in.in_(accepted_preferences))
+
 @router.get("/discover")
 def discover(user: User = Depends(current_user), db: Session = Depends(db_session)):
     liked = db.query(Like.to_tg).filter_by(from_tg=user.tg_id)
@@ -311,15 +323,17 @@ def discover(user: User = Depends(current_user), db: Session = Depends(db_sessio
     blocked = db.query(Block.blocked_tg).filter_by(blocker_tg=user.tg_id)
     rows = db.query(User).filter(User.tg_id != user.tg_id, User.is_banned == False,
         User.is_adult_verified == True, User.age >= 18, ~User.tg_id.in_(liked),
-        ~User.tg_id.in_(passed), ~User.tg_id.in_(blocked)).order_by(User.created_at.desc()).limit(30).all()
+        ~User.tg_id.in_(passed), ~User.tg_id.in_(blocked))
+    rows = _filter_discovery_gender(rows, user).order_by(User.created_at.desc()).limit(30).all()
     out=[]
     for p in rows:
         if blocked_either(db,user.tg_id,p.tg_id): continue
-        wanted_gender = {"Women": "Woman", "Men": "Man"}.get(user.interested_in)
-        if wanted_gender and p.gender != wanted_gender: continue
-        their_wanted_gender = {"Women": "Woman", "Men": "Man"}.get(p.interested_in)
-        if their_wanted_gender and user.gender != their_wanted_gender: continue
-        out.append({"id":p.tg_id,"name":p.name,"age":p.age,"gender":p.gender,"city":p.city,"bio":p.bio,"photo_url":p.photo_url})
+        out.append({
+            "id": p.tg_id, "name": p.name, "age": p.age, "gender": p.gender,
+            "city": p.city, "occupation": p.occupation, "bio": p.bio,
+            "interests": [value.strip() for value in (p.interests or "").split(",") if value.strip()],
+            "photo_url": p.photo_url,
+        })
     return out
 
 def _distance_km(latitude: float, longitude: float, other_latitude: float, other_longitude: float) -> float:
@@ -346,6 +360,7 @@ def _nearby_profiles(user: User, db: Session, latitude: float, longitude: float)
         User.nearby_longitude.isnot(None),
         User.nearby_latitude.between(max(-90, latitude - latitude_delta), min(90, latitude + latitude_delta)),
     )
+    query = _filter_discovery_gender(query, user)
     longitude_cosine = abs(cos(radians(latitude)))
     longitude_delta = 180 if longitude_cosine < 0.000001 else min(180, NEARBY_RADIUS_KM / (111.32 * longitude_cosine))
     if longitude_delta < 180:
@@ -357,17 +372,11 @@ def _nearby_profiles(user: User, db: Session, latitude: float, longitude: float)
         else:
             query = query.filter(User.nearby_longitude.between(west, east))
 
-    wanted_gender = {"Women": "Woman", "Men": "Man"}.get(user.interested_in)
     ranked = []
     for candidate in query.all():
         if blocked_either(db, user.tg_id, candidate.tg_id):
             continue
         if candidate.nearby_latitude is None or candidate.nearby_longitude is None:
-            continue
-        if wanted_gender and candidate.gender != wanted_gender:
-            continue
-        their_wanted_gender = {"Women": "Woman", "Men": "Man"}.get(candidate.interested_in)
-        if their_wanted_gender and user.gender != their_wanted_gender:
             continue
         distance = _distance_km(latitude, longitude, candidate.nearby_latitude, candidate.nearby_longitude)
         if distance <= NEARBY_RADIUS_KM:
@@ -376,7 +385,9 @@ def _nearby_profiles(user: User, db: Session, latitude: float, longitude: float)
     ranked.sort(key=lambda item: item[0])
     return [
         {"id": candidate.tg_id, "name": candidate.name, "age": candidate.age,
-         "gender": candidate.gender, "city": candidate.city, "bio": candidate.bio,
+         "gender": candidate.gender, "city": candidate.city, "occupation": candidate.occupation,
+         "bio": candidate.bio,
+         "interests": [value.strip() for value in (candidate.interests or "").split(",") if value.strip()],
          "photo_url": candidate.photo_url}
         for _, candidate in ranked[:30]
     ]
@@ -607,8 +618,15 @@ def set_user_ban(
     return {"ok": True, "is_banned": target.is_banned}
 
 @router.get("/config")
-def public_config():
+def public_config(response: Response, db: Session = Depends(db_session)):
+    response.headers["Cache-Control"] = "no-store"
+    settings = {
+        setting.key: setting.value
+        for setting in db.query(AppSetting).filter(
+            AppSetting.key.in_(("TELEBIRR_ACCOUNT", "CBE_ACCOUNT"))
+        ).all()
+    }
     return {"price": int(os.getenv("PREMIUM_PRICE_ETB","100")),
-            "telebirr": os.getenv("TELEBIRR_ACCOUNT","Set Telebirr account in .env"),
-            "cbe": os.getenv("CBE_ACCOUNT","Set CBE Birr account in .env"),
+            "telebirr": settings.get("TELEBIRR_ACCOUNT") or os.getenv("TELEBIRR_ACCOUNT","Set Telebirr account in .env"),
+            "cbe": settings.get("CBE_ACCOUNT") or os.getenv("CBE_ACCOUNT","Set CBE Birr account in .env"),
             "bot_username": os.getenv("BOT_USERNAME", "")}

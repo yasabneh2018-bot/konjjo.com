@@ -69,7 +69,7 @@ nano .env
 ```bash
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
-The local web page is at `http://127.0.0.1:8000`, but Telegram cannot load localhost from a user's phone. For Telegram testing, deploy to an HTTPS host or use a secure HTTPS tunnel. Set `WEBAPP_URL` to that exact URL, restart the app, and configure the bot's menu button in BotFather if desired.
+The local web page is at `http://127.0.0.1:8000`, but Telegram cannot load localhost from a user's phone. For Telegram testing, deploy to an HTTPS host or use a secure HTTPS tunnel. Set `WEBAPP_URL` to that exact URL, restart the app, and configure the bot's menu button in BotFather if desired. The Telegram Login Widget is available only on HTTPS and requires the site domain to be registered with BotFather; on localhost, use the Open Mini App in Telegram link instead.
 
 The bot polling process and API run together in the same Python process when `BOT_TOKEN` is configured. Without a token, the HTTP app can start for frontend checks, but Telegram sign-in and bot features will not work. Do not run multiple copies with the same bot token.
 
@@ -80,8 +80,9 @@ The SQLite database is created automatically on first startup. Existing SQLite d
 2. Create a bot with `/newbot`.
 3. Copy its token into `.env`.
 4. Set the bot description and profile photo if desired.
-5. Set the Mini App URL to your deployed HTTPS URL using BotFather's Web App/menu-button settings.
-6. Start your bot with `/start`.
+5. Set the bot's Main Mini App URL to your deployed HTTPS `WEBAPP_URL` in BotFather. This lets `?startapp` links open the Mini App directly.
+6. Use BotFather's `/setdomain` command to register the same HTTPS hostname for the Telegram Login Widget.
+7. Start your bot with `/start`.
 
 The administrator can open the Mini App with the configured Telegram account to access its Admin tab. Telegram commands include `/admin`, `/users`, `/payments`, `/reports`, `/approve PAYMENT_ID`, `/reject PAYMENT_ID`, `/resolve REPORT_ID`, `/ban TELEGRAM_ID` and `/unban TELEGRAM_ID`. Approve a payment only after confirming its transaction reference in the actual payment account.
 

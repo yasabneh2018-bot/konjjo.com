@@ -16,7 +16,8 @@
 <section id="auth" class="panel auth-panel hidden">
 <h2 id="authTitle">Create Your Account</h2>
 <p id="authSubtitle" class="muted">Join us and start your journey.</p>
-<a id="telegramTextLogin" class="telegram-auth-button telegram-primary-button" href="https://t.me/konjjoobot?startapp"><svg class="telegram-auth-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.7 3.3 18.5 20c-.2 1.2-.9 1.5-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L6 13.5l-5-1.6c-1.1-.3-1.1-1.1.2-1.6L20.5 2.6c.9-.3 1.6.2 1.2.7Z"/></svg><span id="telegramButtonText">Sign up with Telegram</span></a>
+<a id="telegramTextLogin" class="telegram-auth-button telegram-primary-button" href="https://t.me/konjjoobot?startapp"><svg class="telegram-auth-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.7 3.3 18.5 20c-.2 1.2-.9 1.5-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L6 13.5l-5-1.6c-1.1-.3-1.1-1.1.2-1.6L20.5 2.6c.9-.3 1.6.2 1.2.7Z"/></svg><span id="telegramButtonText">Open Mini App in Telegram</span></a>
+<div id="telegramLoginWidget" class="telegram-login-widget hidden" aria-label="Sign in or sign up with Telegram"></div>
 <div class="auth-divider"><span>Or sign up with email</span></div>
 <form id="authForm">
 <label id="authNameLabel">Name<input name="name" maxlength="80" placeholder="Jane Doe"></label>
@@ -84,7 +85,7 @@
 <label><input name="interests" type="checkbox" value="Pets"><span>Pets</span></label>
 </div>
 <button class="primary" type="submit">Create account</button>
-<a id="signupTelegramLogin" class="telegram-auth-button" href="https://t.me/konjjoobot?startapp"><span class="telegram-auth-icon">●</span><span>Log in with Telegram</span></a>
+<a id="signupTelegramLogin" class="telegram-auth-button" href="https://t.me/konjjoobot?startapp"><span class="telegram-auth-icon">●</span><span>Open Mini App in Telegram</span></a>
 </div>
 </form></section>
 <section id="discover" class="hidden">
@@ -102,10 +103,8 @@
 </nav>
 <div id="homeMenuBackdrop" class="home-menu-backdrop hidden"></div>
 <div id="discoverView" class="home-discover">
-<section id="featuredProfile" class="featured-profile"><div id="featuredPerson"></div><span class="age-badge">18+</span></section>
 <h2 class="discover-heading">Discover People</h2>
-<section id="person" class="person discovery-card"></section>
-<div class="actions discovery-actions"><button id="pass" class="secondary" aria-label="Pass">×</button><button id="like" class="primary" aria-label="Like">♥</button></div>
+<div id="peopleFeed" class="people-feed" aria-live="polite"></div>
 </div>
 </div>
 <div class="tabs">
@@ -114,6 +113,15 @@
 <button data-tab="conversations"><span class="nav-chat-icon" aria-hidden="true"><i></i><b id="chatUnreadBadge" class="chat-unread-badge hidden">0</b></span><small>Chat</small></button>
 <button data-tab="me"><span class="nav-profile-icon" aria-hidden="true"><i></i></span><small>Profile</small></button>
 <button data-tab="premium" class="hidden-nav">Premium</button><button data-tab="settings" class="hidden-nav">Settings</button><button data-tab="admin" id="adminTab" class="hidden hidden-nav">Admin</button>
+</div>
+<div id="discoveryProfileOverlay" class="match-profile-overlay discovery-profile-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="discoveryProfileName">
+<header class="match-profile-top"><button id="closeDiscoveryProfile" type="button" aria-label="Close profile">←</button><h2>Profile</h2></header>
+<div class="match-profile-content">
+<div id="discoveryProfilePhoto" class="match-profile-photo"></div>
+<h1 id="discoveryProfileName"></h1><p id="discoveryProfileMeta" class="match-profile-meta"></p>
+<section class="match-profile-info"><h3>About</h3><p id="discoveryProfileBio"></p></section>
+<section class="match-profile-info"><h3>Interests</h3><div id="discoveryProfileInterests" class="profile-interests"></div></section>
+</div>
 </div>
 <div id="matchesView" class="hidden panel"><h2>Your matches</h2><div id="matches"></div></div>
 <div id="premiumView" class="hidden premium-page">

@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 from aiogram import Bot, Dispatcher, F
@@ -19,6 +20,7 @@ from app.subscriptions import activate_premium, premium_is_active
 from sqlalchemy import or_
 
 logger = logging.getLogger(__name__)
+POLLING_RETRY_DELAY_SECONDS = 5
 ADMIN_ID=int(os.getenv("ADMIN_ID","7902432584"))
 configured_webapp_url=os.getenv("WEBAPP_URL","").strip()
 WEBAPP_URL=configured_webapp_url if configured_webapp_url.lower().startswith("https://") else "https://konjjo.onrender.com/"
@@ -558,12 +560,25 @@ async def start_bot():
     token = os.getenv("BOT_TOKEN", "")
     if not token:
         raise RuntimeError("Set BOT_TOKEN before starting bot polling.")
-    bot = Bot(token)
-    await configure_bot_commands(bot)
-    try:
-        await build_dispatcher().start_polling(bot)
-    finally:
-        await bot.session.close()
+    while True:
+        bot = Bot(token)
+        try:
+            await configure_bot_commands(bot)
+            await build_dispatcher().start_polling(bot)
+            logger.warning("Telegram polling stopped unexpectedly; restarting.")
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception(
+                "Telegram polling failed; retrying in %s seconds.",
+                POLLING_RETRY_DELAY_SECONDS,
+            )
+        finally:
+            try:
+                await bot.session.close()
+            except Exception:
+                logger.exception("Failed to close the Telegram bot session.")
+        await asyncio.sleep(POLLING_RETRY_DELAY_SECONDS)
 
 
 async def dispatch_webhook_update(update_data: dict):

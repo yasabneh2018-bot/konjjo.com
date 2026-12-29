@@ -14,6 +14,7 @@ from app.bot import (
     bot_commands,
     bot_help_text,
     configure_bot_commands,
+    start_bot,
 )
 from app.database import normalize_database_url
 from app import main
@@ -107,6 +108,32 @@ class BotCommandTests(unittest.TestCase):
             bot.set_my_commands.await_args_list[1].kwargs["scope"].chat_id,
             ADMIN_ID,
         )
+
+    def test_polling_restarts_after_an_unexpected_failure(self):
+        bot = Mock()
+        bot.session.close = AsyncMock()
+        dispatcher = Mock()
+        dispatcher.start_polling = AsyncMock(side_effect=RuntimeError("polling failed"))
+
+        async def run():
+            with (
+                patch.dict(os.environ, {"BOT_TOKEN": "test-token"}),
+                patch("app.bot.Bot", return_value=bot),
+                patch("app.bot.configure_bot_commands", new_callable=AsyncMock),
+                patch("app.bot.build_dispatcher", return_value=dispatcher),
+                patch(
+                    "app.bot.asyncio.sleep",
+                    new_callable=AsyncMock,
+                    side_effect=asyncio.CancelledError,
+                ),
+            ):
+                with self.assertRaises(asyncio.CancelledError):
+                    await start_bot()
+
+        asyncio.run(run())
+
+        dispatcher.start_polling.assert_awaited_once_with(bot)
+        bot.session.close.assert_awaited_once_with()
 
 
 class DatabaseUrlTests(unittest.TestCase):

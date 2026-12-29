@@ -52,6 +52,43 @@ def bot_commands():
     return user_commands, admin_commands
 
 
+def bot_help_text(admin: bool) -> str:
+    text = (
+        "/start - open app\n/register - register from Telegram\n"
+        "/profile - profile status\n/matches - matches\n"
+        "/likes - incoming likes (premium)\n/activity - account activity\n"
+        "/like USER_ID - like a user\n/pass USER_ID - pass a user\n"
+        "/chat USER_ID MESSAGE - send matched chat\n/premium - payment methods\n"
+        "/deposit METHOD REFERENCE - submit a deposit\n/payment - payment status"
+    )
+    if admin:
+        text += (
+            "\n/admin - admin dashboard\n/setpayment METHOD ACCOUNT - admin payment setup"
+            "\n/approve_deposit ID - admin approve\n/reject_deposit ID - admin reject"
+        )
+    return text
+
+
+async def configure_bot_commands(bot: Bot):
+    user_commands, admin_commands = bot_commands()
+    await bot.set_my_commands(user_commands)
+    await bot.set_my_commands(
+        admin_commands,
+        scope=BotCommandScopeChat(chat_id=ADMIN_ID),
+    )
+
+
+async def configure_webhook_bot_commands():
+    token = os.getenv("BOT_TOKEN", "")
+    if not token:
+        raise RuntimeError("Set BOT_TOKEN before configuring Telegram bot commands.")
+    bot = Bot(token)
+    try:
+        await configure_bot_commands(bot)
+    finally:
+        await bot.session.close()
+
+
 def build_dispatcher() -> Dispatcher:
     dp=Dispatcher()
 
@@ -250,7 +287,7 @@ def build_dispatcher() -> Dispatcher:
 
     @dp.message(Command("help"))
     async def help_cmd(m:TgMessage):
-        await m.answer("/start - open app\n/register - register from Telegram\n/profile - profile status\n/matches - matches\n/likes - incoming likes (premium)\n/activity - account activity\n/like USER_ID - like a user\n/pass USER_ID - pass a user\n/chat USER_ID MESSAGE - send matched chat\n/premium - payment methods\n/deposit METHOD REFERENCE - submit deposit\n/payment - payment status\n/admin - admin dashboard\n/setpayment METHOD ACCOUNT - admin payment setup\n/approve_deposit ID - admin approve\n/reject_deposit ID - admin reject")
+        await m.answer(bot_help_text(is_admin(m)))
 
     @dp.message(Command("admin"))
     async def admin(m:TgMessage):
@@ -433,9 +470,7 @@ async def start_bot():
     if not token:
         raise RuntimeError("Set BOT_TOKEN before starting bot polling.")
     bot = Bot(token)
-    user_commands, admin_commands = bot_commands()
-    await bot.set_my_commands(user_commands)
-    await bot.set_my_commands(admin_commands, scope=BotCommandScopeChat(chat_id=ADMIN_ID))
+    await configure_bot_commands(bot)
     try:
         await build_dispatcher().start_polling(bot)
     finally:

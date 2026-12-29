@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, Mock, patch
 from fastapi import HTTPException
 
 from app import api
+from app.bot import ADMIN_ID, bot_commands, bot_help_text, configure_bot_commands
 from app.database import normalize_database_url
 from app import main
 
@@ -53,6 +54,36 @@ class TelegramWebhookTests(unittest.TestCase):
             asyncio.run(api.telegram_webhook(request))
 
         self.assertEqual(error.exception.status_code, 400)
+
+
+class BotCommandTests(unittest.TestCase):
+    def test_admin_commands_are_scoped_to_the_configured_admin_chat(self):
+        async def configure():
+            bot = Mock()
+            bot.set_my_commands = AsyncMock()
+            await configure_bot_commands(bot)
+            return bot
+
+        bot = asyncio.run(configure())
+        user_commands, admin_commands = bot_commands()
+
+        self.assertNotIn("admin", [command.command for command in user_commands])
+        self.assertIn("admin", [command.command for command in admin_commands])
+        self.assertNotIn("/admin", bot_help_text(False))
+        self.assertIn("/admin", bot_help_text(True))
+        self.assertEqual(bot.set_my_commands.await_count, 2)
+        self.assertEqual(
+            bot.set_my_commands.await_args_list[0].args,
+            (user_commands,),
+        )
+        self.assertEqual(
+            bot.set_my_commands.await_args_list[1].args,
+            (admin_commands,),
+        )
+        self.assertEqual(
+            bot.set_my_commands.await_args_list[1].kwargs["scope"].chat_id,
+            ADMIN_ID,
+        )
 
 
 class DatabaseUrlTests(unittest.TestCase):
@@ -109,6 +140,29 @@ class MigrationFreezeTests(unittest.TestCase):
             asyncio.run(run_lifespan())
 
         start_bot.assert_not_called()
+
+    def test_configures_scoped_bot_commands_in_webhook_mode(self):
+        async def run_lifespan():
+            async with main.lifespan(main.app):
+                pass
+
+        environment = {
+            "BOT_TOKEN": "test-token",
+            "BOT_MODE": "webhook",
+            "DATA_MIGRATION_FREEZE": "",
+            "VERCEL": "",
+        }
+        with (
+            patch.dict(os.environ, environment),
+            patch("app.main.init_db"),
+            patch(
+                "app.main.configure_webhook_bot_commands",
+                new_callable=AsyncMock,
+            ) as configure_commands,
+        ):
+            asyncio.run(run_lifespan())
+
+        configure_commands.assert_awaited_once_with()
 
 
 if __name__ == "__main__":

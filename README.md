@@ -159,9 +159,9 @@ The local SQLite database is created automatically on first startup. Existing SQ
 6. Use BotFather's `/setdomain` command to register the same HTTPS hostname for the Telegram Login Widget.
 7. Start your bot with `/start`.
 
-The administrator can open the Mini App with the configured Telegram account to access its Admin tab. Telegram commands include `/admin`, `/users`, `/payments`, `/reports`, `/approve PAYMENT_ID`, `/reject PAYMENT_ID`, `/resolve REPORT_ID`, `/ban TELEGRAM_ID` and `/unban TELEGRAM_ID`. Approve a payment only after confirming its transaction reference in the actual payment account.
+Telegram's command menu lists regular user commands for everyone and adds admin commands only in the configured administrator's chat. This is configured for both polling and webhook startup, so the admin can discover `/admin` without publishing it to all users. Admin-only handlers still verify the sender's Telegram ID. Admin commands include `/admin`, `/users`, `/payments`, `/reports`, `/approve PAYMENT_ID`, `/reject PAYMENT_ID`, `/resolve REPORT_ID`, `/ban TELEGRAM_ID` and `/unban TELEGRAM_ID`. Approve a payment only after confirming its transaction reference in the actual payment account.
 
-For admin access, open `/ladmin` and choose **Open Admin Mini App in Telegram** for code-free sign-in using Telegram's signed Mini App identity. The browser Telegram Login Widget remains available as a fallback and requires HTTPS plus the same domain configured with BotFather. Only the account whose Telegram ID matches `ADMIN_ID` can create an admin session; there is no shared admin password.
+For admin access in Telegram, open `@konjjoobot` and send `/admin`. The command is restricted to the Telegram ID configured as `ADMIN_ID`. For browser access, open `/ladmin` and authenticate with Telegram; the Telegram Login Widget requires HTTPS and the same domain configured with BotFather. There is no shared admin password.
 
 ## 5. Payment verification
 This application uses **manual transfer verification**, not an automatic bank API:

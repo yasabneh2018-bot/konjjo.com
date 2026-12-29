@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from app.database import init_db
 from app.api import router, UPLOAD_DIR
-from app.bot import start_bot
+from app.bot import configure_webhook_bot_commands, start_bot
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -28,6 +28,8 @@ async def lifespan(app: FastAPI):
         raise RuntimeError("Set TELEGRAM_WEBHOOK_SECRET for Telegram webhook deployments.")
     init_db()
     migration_freeze = os.getenv("DATA_MIGRATION_FREEZE") == "1"
+    if token and bot_mode == "webhook" and not migration_freeze:
+        await configure_webhook_bot_commands()
     task = (
         asyncio.create_task(start_bot())
         if token and bot_mode == "polling" and not migration_freeze

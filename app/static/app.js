@@ -198,13 +198,6 @@ return;
 const url=$("#telegramTextLogin")?.href||$("#signupTelegramLogin")?.href||"https://t.me/konjjoobot?startapp";
 if(tg?.openTelegramLink)tg.openTelegramLink(url);else window.location.assign(url);
 }
-function openAdminMiniApp(event){
-event?.preventDefault();
-if(initData){api("/auth/admin/miniapp",{method:"POST",body:"{}"}).then(()=>boot()).catch(error=>toast(error.message));return}
-const url=$("#adminMiniAppLaunch")?.href||"https://t.me/konjjoobot?startapp=admin";
-if(tg?.openTelegramLink)tg.openTelegramLink(url);else window.location.assign(url);
-}
-$("#adminMiniAppLaunch").onclick=openAdminMiniApp;
 $("#telegramTextLogin").onclick=openTelegramMiniApp;
 $("#signupTelegramLogin").onclick=openTelegramMiniApp;
 $("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const data={name:f.get("name")||"",email:f.get("email")||"",password:f.get("password")||""};if(!data.email||!data.password){toast("Enter your email and password.");return;}if(authMode=== "signup"&&!$("#authTerms").checked){toast("Accept the Terms and Privacy Policy to continue.");return;}const submitButton=$("#authSubmit");submitButton.disabled=true;submitButton.textContent=authMode=== "signup"?"Creating account...":"Signing in...";try{const endpoint=authMode=== "signup"?"/auth/email/signup":"/auth/email/login";const result=await api(endpoint,{method:"POST",body:JSON.stringify(data)});toast(authMode=== "signup"?"Account created.":"Signed in.");if(!result.has_profile){showSignupStep(1);show("register");$("#profileForm [name=name]").value=data.name||""}else{show("discover");await boot();}}catch(err){toast(err.message)}finally{submitButton.disabled=false;submitButton.textContent=authMode=== "signup"?"Sign up":"Sign in"}};

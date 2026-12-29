@@ -619,8 +619,6 @@ body.admin-login main{max-width:430px;min-height:100vh;margin:0 auto;padding:0}
 .admin-login-emblem{font-size:58px;line-height:1.1}
 .admin-login-card h1{margin:12px 0 8px;font-size:25px}
 .admin-login-card>p{margin:0;color:var(--muted-ink);font-size:14px;line-height:1.5}
-.admin-login-card .admin-miniapp-launch{margin:20px 0 10px}
-.admin-login-card .admin-miniapp-note{margin:0 auto 6px;font-size:12px}
 .admin-login-card .telegram-login-widget{min-height:46px;margin:20px auto 12px}
 .admin-login-note{font-size:12px!important}
 

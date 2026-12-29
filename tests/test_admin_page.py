@@ -22,8 +22,9 @@ class AdminLoginPageTests(unittest.TestCase):
         self.assertTrue(Path(response.path).is_file())
         self.assertEqual(response.headers.get("cache-control"), "no-store")
         page = Path(response.path).read_text()
-        self.assertIn('id="adminMiniAppLaunch"', page)
-        self.assertIn('href="https://t.me/konjjoobot?startapp=admin"', page)
+        self.assertNotIn('id="adminMiniAppLaunch"', page)
+        self.assertNotIn("startapp=admin", page)
+        self.assertIn('id="adminTelegramLoginWidget"', page)
 
     def test_trailing_slash_redirects_to_canonical_admin_login_path(self):
         response = redirect_admin_login_page()
